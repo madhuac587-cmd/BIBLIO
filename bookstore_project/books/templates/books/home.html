@@ -1,0 +1,322 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Home - BiblioTrack{% endblock %}
+
+{% block content %}
+<div class="hero-section section text-center py-5 mb-5" style="background: linear-gradient(135deg, #1B263B 0%, #415A77 100%); color: white; border-radius: 20px;">
+    <div class="container">
+        <h1 class="display-4 fw-bold mb-3">Discover Books Smarter with AI</h1>
+        <p class="lead mb-4">Your ultimate destination for discovering, buying, and selling books. Powered by AI to enhance your reading experience</p>
+        <a href="{% url 'book_list' %}" class="btn btn-warning btn-lg px-5 py-3 fw-bold" style="background: #E0A96D; border: none; color: #1B263B;">Browse Now</a>
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <form class="d-flex mb-3" method="GET" action="{% url 'book_list' %}">
+                    <input class="form-control me-2" type="search" name="q" placeholder="Search books by title, author, or genre..." aria-label="Search" style="border-radius: 25px; border: none;">
+                    <button class="btn btn-light" type="submit" style="border-radius: 25px;">
+                        <i class="fas fa-search"></i> Search
+                    </button>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row mb-5">
+    <div class="col-12">
+        <div id="bookCarousel" class="carousel slide shadow-lg" data-bs-ride="carousel" style="border-radius: 20px; overflow: hidden;">
+            <div class="carousel-inner">
+                {% for book in featured_books %}
+                <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                    <img src="{{ book.get_cover_url }}" class="d-block w-100" alt="{{ book.title }}" style="height: 400px; object-fit: cover;">
+                    <div class="carousel-caption d-none d-md-block" style="background: rgba(0,0,0,0.5); border-radius: 10px;">
+                        <h3>{{ book.title }}</h3>
+                        <p class="mb-2">by {{ book.author }}</p>
+                        <div class="star-rating mb-2">
+                            {% for i in "12345"|make_list %}
+                                <i class="fas fa-star{% if book.rating < forloop.counter %}-half-alt{% endif %}"></i>
+                            {% endfor %}
+                            <span class="ms-1">{{ book.rating }}/5</span>
+                        </div>
+                        <a href="{% url 'book_detail' book.pk %}" class="btn btn-primary">View Details</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#bookCarousel" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon"></span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#bookCarousel" data-bs-slide="next">
+                <span class="carousel-control-next-icon"></span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Deal of the Day Section -->
+{% if active_deals %}
+<div class="row mb-5">
+    <div class="col-12">
+        <h2 class="mb-4 text-center fw-bold" style="color: #E0A96D;">🔥 Deal of the Day</h2>
+        <div class="row">
+            {% for deal in active_deals %}
+            <div class="col-lg-4 col-md-6 mb-4">
+                <div class="card deal-card h-100 position-relative" style="border: none; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.1);">
+                    <!-- Deal Badge -->
+                    <div class="position-absolute top-0 start-0 bg-danger text-white px-3 py-2 rounded-end" style="z-index: 2; font-weight: bold;">
+                        {{ deal.discount_percentage }}% OFF
+                    </div>
+
+                    <!-- Book Image -->
+                    <div class="position-relative">
+                        <img src="{{ deal.book.get_cover_url }}"
+                             class="card-img-top" alt="{{ deal.book.title }}" style="height: 300px; object-fit: cover;">
+                        <!-- Overlay with deal info -->
+                        <div class="position-absolute bottom-0 start-0 w-100 bg-gradient-dark p-3" style="background: linear-gradient(transparent, rgba(0,0,0,0.8));">
+                            <div class="text-white">
+                                <h6 class="mb-1">{{ deal.book.title|truncatechars:25 }}</h6>
+                                <p class="mb-1 small">by {{ deal.book.author|truncatechars:20 }}</p>
+                                <div class="d-flex align-items-center">
+                                    <span class="text-decoration-line-through text-muted me-2">${{ deal.book.price }}</span>
+                                    <span class="fw-bold text-warning">${{ deal.discounted_price }}</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-body d-flex flex-column">
+                        <div class="star-rating mb-2">
+                            {% for i in "12345"|make_list %}
+                                <i class="fas fa-star{% if deal.book.rating < forloop.counter %}-half-alt{% endif %}"></i>
+                            {% endfor %}
+                            <span class="ms-1 small">{{ deal.book.rating }}/5</span>
+                        </div>
+
+                        <div class="mt-auto">
+                            <a href="{% url 'book_detail' deal.book.pk %}" class="btn btn-warning btn-sm w-100 mb-2" style="background: #E0A96D; border: none; color: #1B263B;">
+                                <i class="fas fa-eye"></i> View Deal
+                            </a>
+                            {% if user.is_authenticated %}
+                            <a href="{% url 'add_to_cart' deal.book.pk %}" class="btn btn-success btn-sm w-100">
+                                <i class="fas fa-cart-plus"></i> Add to Cart
+                            </a>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Deal Timer -->
+                    <div class="card-footer bg-light p-2">
+                        <small class="text-muted">
+                            <i class="fas fa-clock"></i> Ends: {{ deal.end_date|date:"M d, H:i" }}
+                        </small>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="row mb-5">
+    <div class="col-12 text-center">
+        <h2 class="mb-4 fw-bold">Explore Categories</h2>
+        <div class="row">
+            <div class="col-md-3 mb-3">
+                <div class="card category-card text-center h-100" style="border: none; border-radius: 15px; background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%); color: white;">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <i class="fas fa-heart fa-3x mb-3"></i>
+                        <h5>Romance</h5>
+                        <a href="{% url 'book_list' %}?genre=Romance" class="btn btn-outline-light mt-auto">Explore</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card category-card text-center h-100" style="border: none; border-radius: 15px; background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%); color: #333;">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <i class="fas fa-search fa-3x mb-3"></i>
+                        <h5>Mystery</h5>
+                        <a href="{% url 'book_list' %}?genre=Mystery" class="btn btn-outline-primary mt-auto">Explore</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card category-card text-center h-100" style="border: none; border-radius: 15px; background: linear-gradient(135deg, #d299c2 0%, #fef9d7 100%); color: #333;">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <i class="fas fa-flask fa-3x mb-3"></i>
+                        <h5>Science</h5>
+                        <a href="{% url 'book_list' %}?category=Science" class="btn btn-outline-primary mt-auto">Explore</a>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-3 mb-3">
+                <div class="card category-card text-center h-100" style="border: none; border-radius: 15px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <div class="card-body d-flex flex-column justify-content-center">
+                        <i class="fas fa-history fa-3x mb-3"></i>
+                        <h5>History</h5>
+                        <a href="{% url 'book_list' %}?category=History" class="btn btn-outline-light mt-auto">Explore</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<h2 class="mb-4 text-center fw-bold">Top 10 Trending Books</h2>
+<div class="row">
+    {% for book in top_books %}
+    <div class="col-lg-2 col-md-3 col-sm-6 mb-4">
+        <div class="card book-card h-100 position-relative">
+            <div class="position-absolute top-0 start-0 bg-danger text-white px-2 py-1 rounded-end" style="font-size: 0.8rem;">
+                #{{ forloop.counter }}
+            </div>
+            {% if user.is_authenticated %}
+                <div class="position-absolute top-0 end-0 p-2">
+                <button class="wishlist-btn" data-book-id="{{ book.pk }}" onclick="toggleWishlist('{{ book.pk }}')">
+                    <i class="fas fa-heart"></i>
+                </button>
+            </div>
+            {% endif %}
+            <img src="{{ book.get_cover_url }}" class="card-img-top" alt="{{ book.title }}">
+            <div class="card-body d-flex flex-column">
+                <h6 class="card-title">{{ book.title|truncatechars:20 }}</h6>
+                <p class="card-text text-muted small">by {{ book.author|truncatechars:15 }}</p>
+                <div class="star-rating mb-2">
+                    {% for i in "12345"|make_list %}
+                        <i class="fas fa-star{% if book.rating < forloop.counter %}-half-alt{% endif %}"></i>
+                    {% endfor %}
+                    <span class="ms-1 small">{{ book.rating }}</span>
+                </div>
+                <p class="card-text fw-bold text-primary">${{ book.price }}</p>
+                <div class="mt-auto">
+                    <a href="{% url 'book_detail' book.pk %}" class="btn btn-primary btn-sm w-100 mb-1">
+                        <i class="fas fa-eye"></i> View
+                    </a>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'add_to_cart' book.pk %}" class="btn btn-success btn-sm w-100">
+                        <i class="fas fa-cart-plus"></i> Add to Cart
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<h2 class="mb-4 text-center fw-bold">Best Sellers</h2>
+<div class="row">
+    {% for book in best_sellers %}
+    <div class="col-lg-2 col-md-3 col-sm-6 mb-4">
+        <div class="card book-card h-100 position-relative">
+            <div class="position-absolute top-0 start-0 bg-success text-white px-2 py-1 rounded-end" style="font-size: 0.8rem;">
+                <i class="fas fa-crown"></i>
+            </div>
+            {% if user.is_authenticated %}
+            <div class="position-absolute top-0 end-0 p-2">
+                <button class="wishlist-btn" data-book-id="{{ book.pk }}" onclick="toggleWishlist('{{ book.pk }}')">
+                    <i class="fas fa-heart"></i>
+                </button>
+            </div>
+            {% endif %}
+            <img src="{{ book.get_cover_url }}" class="card-img-top" alt="{{ book.title }}">
+            <div class="card-body d-flex flex-column">
+                <h6 class="card-title">{{ book.title|truncatechars:20 }}</h6>
+                <p class="card-text text-muted small">by {{ book.author|truncatechars:15 }}</p>
+                <div class="star-rating mb-2">
+                    {% for i in "12345"|make_list %}
+                        <i class="fas fa-star{% if book.rating < forloop.counter %}-half-alt{% endif %}"></i>
+                    {% endfor %}
+                    <span class="ms-1 small">{{ book.rating }}</span>
+                </div>
+                <p class="card-text fw-bold text-primary">${{ book.price }}</p>
+                <div class="mt-auto">
+                    <a href="{% url 'book_detail' book.pk %}" class="btn btn-primary btn-sm w-100 mb-1">
+                        <i class="fas fa-eye"></i> View
+                    </a>
+                    {% if user.is_authenticated %}
+                    <a href="{% url 'add_to_cart' book.pk %}" class="btn btn-success btn-sm w-100">
+                        <i class="fas fa-cart-plus"></i> Add to Cart
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Chatbot -->
+<div class="fixed-bottom mb-3 me-3" style="right: 20px;">
+    <button class="btn btn-primary rounded-circle shadow-lg" id="chatbot-toggle" style="width: 60px; height: 60px; border: none; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+        <i class="fas fa-robot"></i>
+    </button>
+</div>
+
+{% include 'books/chatbot.html' %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function getCSRFToken() {
+    return document.querySelector('[name=csrfmiddlewaretoken]').value;
+}
+
+function toggleWishlist(bookId) {
+    fetch('/books/' + bookId + '/add-to-wishlist/', {
+        method: 'GET',
+        headers: {
+            'X-CSRFToken': getCSRFToken()
+        }
+    })
+    .then(response => {
+        if (response.ok) {
+            const btn = event.target.closest('.wishlist-btn');
+            btn.classList.toggle('active');
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const chatbot = document.getElementById('chatbot');
+    const toggle = document.getElementById('chatbot-toggle');
+    const close = document.getElementById('chatbot-close');
+    const input = document.getElementById('chat-input');
+    const send = document.getElementById('chat-send');
+    const messages = document.getElementById('chat-messages');
+
+    toggle.addEventListener('click', () => chatbot.classList.toggle('d-none'));
+    close.addEventListener('click', () => chatbot.classList.add('d-none'));
+
+    send.addEventListener('click', sendMessage);
+    input.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') sendMessage();
+    });
+
+    function sendMessage() {
+        const query = input.value.trim();
+        if (!query) return;
+
+        messages.innerHTML += `<p><strong>You:</strong> ${query}</p>`;
+        input.value = '';
+
+        fetch('/api/chatbot/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            },
+            body: JSON.stringify({ query })
+        })
+        .then(response => response.json())
+        .then(data => {
+            messages.innerHTML += `<p><strong>AI:</strong> ${data.response}</p>`;
+            messages.scrollTop = messages.scrollHeight;
+        });
+    }
+
+
+});
+</script>
+{% endblock %}
