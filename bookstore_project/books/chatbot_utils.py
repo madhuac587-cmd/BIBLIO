@@ -144,15 +144,24 @@ class BookChatbot:
         """Extract relevant keywords from user input"""
         tokens = self.preprocess_text(text)
 
-        # Keywords for book search
+        # Keywords for book search - expanded lists
         genres = ['fiction', 'non-fiction', 'mystery', 'romance', 'science', 'history',
-                 'biography', 'fantasy', 'thriller', 'horror', 'comedy', 'drama']
+                 'biography', 'fantasy', 'thriller', 'horror', 'comedy', 'drama',
+                 'science fiction', 'young adult', 'children', 'poetry', 'philosophy',
+                 'psychology', 'economics', 'politics', 'religion', 'spirituality',
+                 'health', 'fitness', 'cooking', 'travel', 'art', 'music', 'sports']
 
         authors = ['stephen king', 'j.k. rowling', 'agatha christie', 'dan brown',
-                  'harry potter', 'sherlock holmes']
+                  'harry potter', 'sherlock holmes', 'george orwell', 'jane austen',
+                  'charles dickens', 'mark twain', 'ernest hemingway', 'f. scott fitzgerald',
+                  'william shakespeare', 'leo tolstoy', 'fyodor dostoevsky', 'victor hugo',
+                  'gabriel garcia marquez', 'salman rushdie', 'haruki murakami',
+                  'zadie smith', 'chimamanda ngozi adichie', 'ta-nehisi coates']
 
         topics = ['habit', 'productivity', 'self-help', 'business', 'technology',
-                 'programming', 'cooking', 'travel', 'health']
+                 'programming', 'cooking', 'travel', 'health', 'mindfulness', 'meditation',
+                 'leadership', 'entrepreneurship', 'finance', 'investment', 'marketing',
+                 'design', 'photography', 'writing', 'education', 'parenting', 'relationships']
 
         found_genres = [g for g in genres if g in ' '.join(tokens)]
         found_authors = [a for a in authors if a in text.lower()]
@@ -228,17 +237,29 @@ class BookChatbot:
         return all_books[:limit]
 
     def get_recommendations(self, user=None, limit=3):
-        """Get personalized recommendations"""
+        """Get personalized recommendations using trained AI model"""
+        from .ai_recommendation import get_recommendations as ai_get_recommendations
+
         if user and user.is_authenticated:
-            # Get user's review history
-            user_reviews = Review.objects.filter(user=user)
-            if user_reviews.exists():
-                # Recommend based on reviewed genres
+            # Try to get AI-based recommendations first
+            try:
+                # Get a random book from user's reviews to base recommendations on
+                user_reviews = Review.objects.filter(user=user)
+                if user_reviews.exists():
+                    # Use the most recent reviewed book as base for recommendations
+                    base_book = user_reviews.order_by('-created_at').first().book
+                    ai_recs = ai_get_recommendations(base_book.id, top_n=limit)
+                    if ai_recs:
+                        return ai_recs
+
+                # Fallback to genre-based recommendations
                 genres = [review.book.genre for review in user_reviews]
                 books = Book.objects.filter(genre__in=genres).exclude(
                     id__in=[review.book.id for review in user_reviews]
                 ).order_by('-rating')[:limit]
                 return list(books)
+            except Exception as e:
+                logger.warning(f"AI recommendation failed, falling back to basic: {e}")
 
         # Default recommendations: top rated books
         return list(Book.objects.order_by('-rating')[:limit])
@@ -378,16 +399,11 @@ def call_gemini_api(query, user=None, timeout=10):
 
 
 def get_chatbot_response(message, user_id=None):
-    """Get chatbot response, trying external API first, then Gemini, then fallback to basic chatbot."""
+    """Get chatbot response, trying external API first, then fallback to basic chatbot."""
     # Try external API first
     external_response = call_external_chat_api(message, user_id)
     if external_response:
         return external_response
-
-    # Try Gemini API
-    gemini_response = call_gemini_api(message, user_id)
-    if gemini_response:
-        return gemini_response
 
     # Fallback to basic chatbot
     return chatbot.chat(message, user_id)

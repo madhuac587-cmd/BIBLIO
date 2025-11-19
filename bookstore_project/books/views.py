@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.models import User
 from django.contrib import messages
-from django.db.models import Q, Avg, Count
+from django.db.models import Q, Avg
 from django.views.decorators.cache import cache_page
 from django.core.cache import cache
 from django.utils.cache import get_cache_key
@@ -14,7 +14,7 @@ from django.template.loader import get_template
 from django.core.mail import send_mail
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
-from .models import Book, Review, Order, Wishlist, UserBook, ChatMessage, BookClubPost, BookClubComment, BookClubPostLike, BookClubCommentLike, RecentlyViewed, Deal, SellerRating, UserProfile
+from .models import Book, Review, Order, Wishlist, UserBook, ChatMessage, BookClubPost, RecentlyViewed, Deal, SellerRating, UserProfile, BookClubComment, BookClubPostLike, BookClubCommentLike
 from .serializers import BookSerializer
 from django.conf import settings
 import razorpay
@@ -31,1110 +31,576 @@ from PIL import Image
 import numpy as np
 from .ai_recommendation import get_recommendations
 from .visual_search import find_similar_books_enhanced
-from .semantic_search import semantic_search_books
-from .advanced_visual_search import find_similar_books_advanced
 from .models import PaymentEvent
 
 import logging
 
 logger = logging.getLogger(__name__)
 
-@api_view(['GET'])
-def api_welcome(request):
-    logger.info(f"Request: {request.method} {request.path}")
-    return Response({'message': 'Welcome to the API'})
-
 def home(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    # Get featured books, recent books, etc.
     featured_books = Book.objects.filter(is_featured=True)[:6]
-    recent_books = Book.objects.order_by('-created_at')[:6]
-    best_sellers = Book.objects.order_by('-total_sold')[:6]
+    recent_books = Book.objects.order_by('-id')[:6]
+    top_rated = Book.objects.order_by('-rating')[:10]  # Top 10 rated books
+    best_sellers = Book.objects.order_by('-total_sold')[:10]  # Top 10 best sellers
 
-    context = {
-        'featured_books': featured_books,
-        'recent_books': recent_books,
-        'best_sellers': best_sellers,
-    }
-    return render(request, 'books/home.html', context)
+    # Get active deals
+    active_deals = Deal.objects.filter(
+        is_active=True,
+        start_date__lte=timezone.now(),
+        end_date__gte=timezone.now()
+    )[:4]  # Limit to 4 deals for display
 
-@cache_page(60 * 15)  # Cache for 15 minutes
-def book_list(request):
-    """Display a list of books with search and filtering capabilities."""
-    query = request.GET.get('q', '')
-    category = request.GET.get('category', '')
-    genre = request.GET.get('genre', '')
-    sort_by = request.GET.get('sort', 'title')
-
-    books = Book.objects.all()
-
-    # Apply semantic search if query provided
-    if query:
-        search_results = semantic_search_books(query, top_n=50)
-        book_ids = [book.id for book, score in search_results if hasattr(book, 'id')]
-        if book_ids:
-            books = books.filter(id__in=book_ids)
-            # Preserve semantic search order
-            from django.db.models import Case, When
-            preserved_order = Case(*[When(id=id_val, then=pos) for pos, id_val in enumerate(book_ids)])
-            books = books.order_by(preserved_order)
-        else:
-            # Fallback to basic text search
-            books = books.filter(
-                Q(title__icontains=query) |
-                Q(author__icontains=query) |
-                Q(description__icontains=query)
-            )
-
-    # Apply filters
-    if category:
-        books = books.filter(category__iexact=category)
-    if genre:
-        books = books.filter(genre__iexact=genre)
-
-    # Apply sorting
-    if sort_by == 'price_low':
-        books = books.order_by('price')
-    elif sort_by == 'price_high':
-        books = books.order_by('-price')
-    elif sort_by == 'rating':
-        books = books.order_by('-rating')
-    elif sort_by == 'newest':
-        books = books.order_by('-created_at')
-    else:
-        books = books.order_by('title')
-
-    # Get unique categories and genres for filter dropdowns
-    categories = Book.objects.values_list('category', flat=True).distinct()
-    genres = Book.objects.values_list('genre', flat=True).distinct()
-
-    context = {
-        'books': books,
-        'query': query,
-        'selected_category': category,
-        'selected_genre': genre,
-        'categories': categories,
-        'genres': genres,
-        'sort_by': sort_by,
-    }
-    return render(request, 'books/book_list.html', context)
-
-def book_detail(request, pk):
-    """Display detailed information about a specific book."""
-    book = get_object_or_404(Book, pk=pk)
-
-    # Get reviews for this book
-    reviews = Review.objects.filter(book=book).order_by('-created_at')
-
-    # Check if book is in user's wishlist
-    in_wishlist = False
-    if request.user.is_authenticated:
-        in_wishlist = Wishlist.objects.filter(user=request.user, book=book).exists()
-
-    # Get similar books using semantic search
-    similar_books = semantic_search_books(f"{book.title} {book.author} {book.genre}", top_n=4)
-    similar_books = [b for b, score in similar_books if b.id != book.id][:3]
-
-    # Track recently viewed
-    if request.user.is_authenticated:
-        RecentlyViewed.objects.get_or_create(
-            user=request.user,
-            book=book,
-            defaults={'viewed_at': timezone.now()}
-        )
-
-    context = {
-        'book': book,
-        'reviews': reviews,
-        'in_wishlist': in_wishlist,
-        'similar_books': similar_books,
-        'average_rating': reviews.aggregate(Avg('rating'))['rating__avg'] if reviews else 0,
-    }
-    return render(request, 'books/book_detail.html', context)
-
-@login_required
-def add_review(request, pk):
-    """Add a review for a book."""
-    book = get_object_or_404(Book, pk=pk)
-
-    if request.method == 'POST':
-        rating = request.POST.get('rating')
-        comment = request.POST.get('comment')
-
-        if rating and comment:
-            Review.objects.create(
-                user=request.user,
-                book=book,
-                rating=int(rating),
-                comment=comment
-            )
-            messages.success(request, 'Review added successfully!')
-        else:
-            messages.error(request, 'Please provide both rating and comment.')
-
-    return redirect('book_detail', pk=pk)
-
-def book_club(request):
-    """Display book club forum posts."""
-    query = request.GET.get('q', '')
-    category = request.GET.get('category', '')
-    sort_by = request.GET.get('sort', 'recent')
-    page = request.GET.get('page', 1)
-
-    posts = BookClubPost.objects.all()
-
-    # Apply search filters
-    if query:
-        posts = posts.filter(
-            Q(title__icontains=query) |
-            Q(content__icontains=query) |
-            Q(author__username__icontains=query)
-        )
-
-    # Apply category filter (if we add categories later)
-    if category:
-        posts = posts.filter(category__iexact=category)
-
-    # Apply sorting
-    if sort_by == 'trending':
-        # Trending: posts with most recent activity (comments + likes) in last 7 days
-        from django.utils import timezone
-        from datetime import timedelta
-        week_ago = timezone.now() - timedelta(days=7)
-        posts = posts.annotate(
-            recent_activity=Count(
-                'comments',
-                filter=Q(comments__created_at__gte=week_ago)
-            ) + Count(
-                'post_likes',
-                filter=Q(post_likes__created_at__gte=week_ago)
-            )
-        ).order_by('-is_pinned', '-recent_activity', '-created_at')
-    elif sort_by == 'popular':
-        posts = posts.order_by('-is_pinned', '-like_count', '-comment_count', '-created_at')
-    elif sort_by == 'oldest':
-        posts = posts.order_by('-is_pinned', 'created_at')
-    else:  # recent
-        posts = posts.order_by('-is_pinned', '-created_at')
-
-    # Implement pagination
-    from django.core.paginator import Paginator
-    paginator = Paginator(posts, 10)  # 10 posts per page
-    try:
-        posts_page = paginator.page(page)
-    except:
-        posts_page = paginator.page(1)
-
-    # Get trending posts (most comments in last 7 days)
-    from django.utils import timezone
-    from datetime import timedelta
-    week_ago = timezone.now() - timedelta(days=7)
-    trending_posts = BookClubPost.objects.filter(
-        created_at__gte=week_ago
-    ).annotate(
-        recent_comments=Count('comments', filter=Q(comments__created_at__gte=week_ago))
-    ).order_by('-recent_comments')[:5]
-
-    # Get thread recommendations for authenticated users
+    # Get user recommendations if logged in
     recommendations = []
     if request.user.is_authenticated:
-        # Recommend posts from similar users or based on user's reading interests
-        user_posts = BookClubPost.objects.filter(author=request.user)
-        if user_posts.exists():
-            # Find posts by users who commented on the same posts
-            commenter_ids = BookClubComment.objects.filter(
-                post__in=user_posts
-            ).values_list('author', flat=True).distinct()
+        try:
+            recommendations = get_recommendations(None, user_id=request.user.id)[:5]
+        except:
+            recommendations = []
 
-            recommendations = BookClubPost.objects.filter(
-                author__in=commenter_ids
-            ).exclude(author=request.user).order_by('-created_at')[:3]
-
-    # Calculate total comments
-    total_comments = sum(post.comment_count for post in posts)
-
-    context = {
-        'posts': posts_page,
-        'query': query,
-        'selected_category': category,
-        'selected_sort': sort_by,
-        'trending_posts': trending_posts,
+    return render(request, 'books/home.html', {
+        'featured_books': featured_books,
+        'recent_books': recent_books,
+        'top_books': top_rated,  # Renamed to top_books for template
+        'best_sellers': best_sellers,
+        'active_deals': active_deals,
         'recommendations': recommendations,
-        'paginator': paginator,
-        'page_obj': posts_page,
-        'total_comments': total_comments,
-    }
-    return render(request, 'books/book_club.html', context)
+    })
 
-@login_required
 def post_detail(request, pk):
-    """Display individual forum post with comments."""
+    logger.info(f"Request: {request.method} {request.path}")
     post = get_object_or_404(BookClubPost, pk=pk)
     comments = post.comments.all().order_by('created_at')
-
-    # Check if user liked the post
-    post_liked = False
-    if request.user.is_authenticated:
-        post_liked = BookClubPostLike.objects.filter(user=request.user, post=post).exists()
-
-    # Check likes for comments
     comment_likes = {}
     if request.user.is_authenticated:
         for comment in comments:
             comment_likes[comment.id] = BookClubCommentLike.objects.filter(
                 user=request.user, comment=comment
             ).exists()
-
-    context = {
+    return render(request, 'books/post_detail.html', {
         'post': post,
         'comments': comments,
-        'post_liked': post_liked,
-        'comment_likes': comment_likes,
-    }
-    return render(request, 'books/post_detail.html', context)
+        'comment_likes': comment_likes
+    })
 
 @login_required
 def create_post(request):
-    """Create a new forum post."""
+    logger.info(f"Request: {request.method} {request.path}")
     if request.method == 'POST':
         title = request.POST.get('title')
         content = request.POST.get('content')
-
-        if title and content:
-            # Moderate content
-            from .moderation_utils import moderate_forum_content
-            title_moderation = moderate_forum_content(title)
-            content_moderation = moderate_forum_content(content)
-
-            # Check if content is flagged
-            if title_moderation['is_flagged'] or content_moderation['is_flagged']:
-                messages.error(request, 'Your post contains inappropriate content and cannot be posted.')
-                return render(request, 'books/create_post.html', {
-                    'title': title,
-                    'content': content
-                })
-
-            post = BookClubPost.objects.create(
-                author=request.user,
-                title=title,
-                content=content
-            )
-            messages.success(request, 'Post created successfully!')
-            return redirect('post_detail', pk=post.pk)
-        else:
-            messages.error(request, 'Please provide both title and content.')
-
+        BookClubPost.objects.create(
+            author=request.user,
+            title=title,
+            content=content
+        )
+        messages.success(request, "Post created successfully!")
+        return redirect('book_club')
     return render(request, 'books/create_post.html')
 
 @login_required
 def create_comment(request, post_id):
-    """Create a comment on a forum post."""
+    logger.info(f"Request: {request.method} {request.path}")
     post = get_object_or_404(BookClubPost, pk=post_id)
-
     if request.method == 'POST':
         content = request.POST.get('content')
-
-        if content:
-            # Moderate content
-            from .moderation_utils import moderate_forum_content
-            content_moderation = moderate_forum_content(content)
-
-            # Check if content is flagged
-            if content_moderation['is_flagged']:
-                messages.error(request, 'Your comment contains inappropriate content and cannot be posted.')
-                return redirect('post_detail', pk=post_id)
-
-            BookClubComment.objects.create(
-                author=request.user,
-                post=post,
-                content=content
-            )
-            messages.success(request, 'Comment added successfully!')
-        else:
-            messages.error(request, 'Please provide comment content.')
-
+        BookClubComment.objects.create(
+            post=post,
+            author=request.user,
+            content=content
+        )
+        messages.success(request, "Comment added successfully!")
     return redirect('post_detail', pk=post_id)
 
 @login_required
 def like_post(request, post_id):
-    """Like or unlike a forum post."""
+    logger.info(f"Request: {request.method} {request.path}")
     post = get_object_or_404(BookClubPost, pk=post_id)
-
     like, created = BookClubPostLike.objects.get_or_create(
         user=request.user,
         post=post
     )
-
     if not created:
         like.delete()
-        post.like_count -= 1
-        post.save()
-        liked = False
-        messages.info(request, 'Post unliked.')
-    else:
-        post.like_count += 1
-        post.save()
-        liked = True
-        messages.success(request, 'Post liked!')
-
-    # Handle AJAX requests
-    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-        return JsonResponse({
-            'success': True,
-            'liked': liked,
-            'like_count': post.like_count
-        })
-
-    return redirect('post_detail', pk=post_id)
+    return JsonResponse({'likes': post.like_count})
 
 @login_required
 def like_comment(request, comment_id):
-    """Like or unlike a forum comment."""
+    logger.info(f"Request: {request.method} {request.path}")
     comment = get_object_or_404(BookClubComment, pk=comment_id)
-
     like, created = BookClubCommentLike.objects.get_or_create(
         user=request.user,
         comment=comment
     )
-
     if not created:
         like.delete()
-        liked = False
-        messages.info(request, 'Comment unliked.')
+    return JsonResponse({'likes': comment.like_count})
+
+@api_view(['GET'])
+def api_welcome(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    return Response({'message': 'Welcome to the BiblioTrack API!'})
+
+@api_view(['GET'])
+def api_hello(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    return Response({'message': 'Hello from BiblioTrack API!'})
+
+@api_view(['GET'])
+def api_recommendations(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    book_id = request.GET.get('book_id')
+    if not book_id:
+        return Response({'error': 'book_id parameter is required'}, status=400)
+
+    try:
+        book_id = int(book_id)
+        recommendations = get_recommendations(book_id)
+        serializer = BookSerializer(recommendations, many=True)
+        return Response({'recommendations': serializer.data})
+    except ValueError:
+        return Response({'error': 'Invalid book_id'}, status=400)
+    except Exception as e:
+        logger.error(f"Error in api_recommendations: {e}")
+        return Response({'error': 'Internal server error'}, status=500)
+
+@api_view(['POST'])
+def api_chatbot(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    query = request.data.get('query')
+    if not query:
+        return Response({'error': 'query parameter is required'}, status=400)
+
+    from .chatbot_utils import get_chatbot_response
+    response = get_chatbot_response(query, request.user.id if request.user.is_authenticated else None)
+    return Response({'response': response})
+
+def book_list(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    books = Book.objects.all()
+
+    # Handle visual search results
+    visual_results = request.GET.getlist('visual_result')
+    is_visual_search = request.GET.get('visual_search') == 'true'
+
+    if visual_results and is_visual_search:
+        # Filter books to only show visual search results
+        books = books.filter(id__in=visual_results)
+        # Order by the order they appeared in visual search
+        from django.db.models import Case, When
+        preserved_order = Case(*[When(id=id_val, then=pos) for pos, id_val in enumerate(visual_results)])
+        books = books.order_by(preserved_order)
     else:
-        liked = True
-        messages.success(request, 'Comment liked!')
+        # Regular search and filtering
+        # Search by query if provided
+        query = request.GET.get('q')
+        if query:
+            books = books.filter(
+                Q(title__icontains=query) |
+                Q(author__icontains=query) |
+                Q(description__icontains=query)
+            )
 
-    # Handle AJAX requests
-    if request.headers.get('x-requested-with') == 'XMLHttpRequest':
-        return JsonResponse({
-            'success': True,
-            'liked': liked,
-            'like_count': comment.like_count
-        })
+        # Filter by category if provided
+        category = request.GET.get('category')
+        if category:
+            books = books.filter(category__iexact=category)
 
-    return redirect('post_detail', pk=comment.post.pk)
+        # Filter by genre if provided
+        genre = request.GET.get('genre')
+        if genre:
+            books = books.filter(genre__iexact=genre)
+
+        # Filter by author if provided
+        author = request.GET.get('author')
+        if author:
+            books = books.filter(author__icontains=author)
+
+        # Sort books
+        sort_by = request.GET.get('sort', 'title')
+        if sort_by == 'price':
+            books = books.order_by('price')
+        elif sort_by == 'rating':
+            books = books.order_by('-rating')
+        elif sort_by == 'popularity':
+            books = books.order_by('-total_sold')
+        else:
+            books = books.order_by('title')
+
+    return render(request, 'books/book_list.html', {
+        'books': books,
+        'is_visual_search': is_visual_search,
+        'search_query': request.GET.get('q', ''),
+        'visual_results_count': len(visual_results) if visual_results else 0
+    })
+
+def book_detail(request, pk):
+    logger.info(f"Request: {request.method} {request.path}")
+    book = get_object_or_404(Book, pk=pk)
+    return render(request, 'books/book_detail.html', {'book': book})
+
+@login_required
+def add_review(request, pk):
+    logger.info(f"Request: {request.method} {request.path}")
+    book = get_object_or_404(Book, pk=pk)
+    if request.method == 'POST':
+        rating = request.POST.get('rating')
+        comment = request.POST.get('comment')
+        Review.objects.create(book=book, user=request.user, rating=rating, comment=comment)
+        return redirect('book_detail', pk=pk)
+    return render(request, 'books/add_review.html', {'book': book})
+
+def book_club(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    posts = BookClubPost.objects.all().order_by('-created_at')
+    return render(request, 'books/book_club.html', {'posts': posts})
 
 def signup(request):
-    """Handle user registration."""
+    logger.info(f"Request: {request.method} {request.path}")
     if request.method == 'POST':
         username = request.POST.get('username')
         email = request.POST.get('email')
         password = request.POST.get('password')
-        confirm_password = request.POST.get('confirm_password')
-
-        if password != confirm_password:
-            messages.error(request, 'Passwords do not match.')
-            return render(request, 'books/signup.html')
-
-        if User.objects.filter(username=username).exists():
-            messages.error(request, 'Username already exists.')
-            return render(request, 'books/signup.html')
-
-        if User.objects.filter(email=email).exists():
-            messages.error(request, 'Email already exists.')
-            return render(request, 'books/signup.html')
-
-        user = User.objects.create_user(username=username, email=email, password=password)
-        login(request, user)
-        messages.success(request, 'Account created successfully!')
-        return redirect('home')
-
+        User.objects.create_user(username=username, email=email, password=password)
+        return redirect('login')
     return render(request, 'books/signup.html')
 
 def login_view(request):
-    """Handle user login."""
+    logger.info(f"Request: {request.method} {request.path}")
     if request.method == 'POST':
         username = request.POST.get('username')
         password = request.POST.get('password')
-
         user = authenticate(request, username=username, password=password)
-        if user is not None:
+        if user:
             login(request, user)
-            messages.success(request, 'Logged in successfully!')
             return redirect('home')
-        else:
-            messages.error(request, 'Invalid credentials.')
-
     return render(request, 'books/login.html')
 
 def logout_view(request):
-    """Handle user logout."""
+    logger.info(f"Request: {request.method} {request.path}")
     logout(request)
-    messages.success(request, 'Logged out successfully!')
     return redirect('home')
 
 def forgot_password(request):
-    """Handle forgot password functionality."""
+    logger.info(f"Request: {request.method} {request.path}")
     if request.method == 'POST':
         email = request.POST.get('email')
-        # For demo purposes, just show a message
-        messages.info(request, 'Password reset link sent to your email.')
-        return redirect('login')
-
+        # send otp logic
+        return redirect('verify_otp')
     return render(request, 'books/forgot_password.html')
 
 def verify_otp(request):
-    """Handle OTP verification for password reset."""
+    logger.info(f"Request: {request.method} {request.path}")
     if request.method == 'POST':
         otp = request.POST.get('otp')
-        # For demo purposes, just redirect
-        messages.success(request, 'OTP verified successfully!')
+        # verify otp
         return redirect('login')
-
-    return render(request, 'books/forgot_password.html')
+    return render(request, 'books/verify_otp.html')
 
 @login_required
 def user_dashboard(request):
-    """Display user dashboard with orders and activity."""
-    orders = Order.objects.filter(user=request.user).order_by('-created_at')
-    wishlist_items = Wishlist.objects.filter(user=request.user)
-    recently_viewed = RecentlyViewed.objects.filter(user=request.user)[:10]
-
-    context = {
-        'orders': orders,
-        'wishlist_items': wishlist_items,
-        'recently_viewed': recently_viewed,
-    }
-    return render(request, 'books/dashboard.html', context)
+    logger.info(f"Request: {request.method} {request.path}")
+    orders = Order.objects.filter(user=request.user)
+    return render(request, 'books/dashboard.html', {'orders': orders})
 
 @login_required
 def cart(request):
-    """Display user's shopping cart."""
-    cart_items = Order.objects.filter(user=request.user, status='pending')
+    logger.info(f"Request: {request.method} {request.path}")
+    cart_items = Order.objects.filter(user=request.user, status='cart')
     total = sum(item.total_price for item in cart_items)
-
-    context = {
-        'cart_items': cart_items,
-        'total': total,
-    }
-    return render(request, 'books/cart.html', context)
+    return render(request, 'books/cart.html', {'cart_items': cart_items, 'total': total})
 
 @login_required
 def checkout(request):
-    """Handle checkout process."""
-    cart_items = Order.objects.filter(user=request.user, status='pending')
-    if not cart_items:
-        messages.error(request, 'Your cart is empty.')
-        return redirect('cart')
-
-    total = sum(item.total_price for item in cart_items)
-
-    if request.method == 'POST':
-        # Process payment and create order
-        shipping_info = {
-            'first_name': request.POST.get('first_name'),
-            'last_name': request.POST.get('last_name'),
-            'address': request.POST.get('address'),
-            'city': request.POST.get('city'),
-            'state': request.POST.get('state'),
-            'zip': request.POST.get('zip'),
-        }
-
-        # Create Razorpay order
-        client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
-        razorpay_order = client.order.create({
-            'amount': int(total * 100),  # Amount in paisa
-            'currency': 'INR',
-            'payment_capture': '1'
-        })
-
-        # Update cart items status
-        order_ids = []
-        for item in cart_items:
-            item.status = 'confirmed'
-            item.save()
-            order_ids.append(item.id)
-
-        # Send confirmation email
-        pdf_buffer = generate_invoice_pdf(order_ids, shipping_info)
-        send_order_confirmation_email(request.user, order_ids, shipping_info, pdf_buffer)
-
-        messages.success(request, 'Order placed successfully!')
-        return redirect('order_confirmation', order_id=order_ids[0])
-
-    context = {
-        'cart_items': cart_items,
-        'total': total,
-        'razorpay_key_id': settings.RAZORPAY_KEY_ID,
-    }
-    return render(request, 'books/checkout.html', context)
+    logger.info(f"Request: {request.method} {request.path}")
+    # checkout logic
+    return render(request, 'books/checkout.html')
 
 @login_required
 def update_cart(request, pk):
-    """Update cart item quantity."""
-    order = get_object_or_404(Order, pk=pk, user=request.user, status='pending')
-
+    logger.info(f"Request: {request.method} {request.path}")
+    order = get_object_or_404(Order, pk=pk, user=request.user, status='cart')
     if request.method == 'POST':
         quantity = int(request.POST.get('quantity', 1))
         if quantity > 0:
             order.quantity = quantity
-            order.total_price = order.book.price * quantity
             order.save()
-            messages.success(request, 'Cart updated successfully!')
+            messages.success(request, "Cart updated successfully!")
         else:
             order.delete()
-            messages.success(request, 'Item removed from cart!')
-
+            messages.success(request, "Item removed from cart!")
     return redirect('cart')
 
 @login_required
 def remove_from_cart(request, pk):
-    """Remove item from cart."""
-    order = get_object_or_404(Order, pk=pk, user=request.user, status='pending')
+    logger.info(f"Request: {request.method} {request.path}")
+    order = get_object_or_404(Order, pk=pk, user=request.user, status='cart')
     order.delete()
-    messages.success(request, 'Item removed from cart!')
+    messages.success(request, "Item removed from cart!")
     return redirect('cart')
 
 @login_required
 def add_to_cart(request, pk):
-    """Add book to cart."""
+    logger.info(f"Request: {request.method} {request.path}")
     book = get_object_or_404(Book, pk=pk)
-
     # Check if item already in cart
-    existing_order = Order.objects.filter(user=request.user, book=book, status='pending').first()
+    existing_order = Order.objects.filter(user=request.user, book=book, status='cart').first()
     if existing_order:
         existing_order.quantity += 1
-        existing_order.total_price = existing_order.book.price * existing_order.quantity
         existing_order.save()
     else:
-        Order.objects.create(
-            user=request.user,
-            book=book,
-            quantity=1,
-            total_price=book.price,
-            status='pending'
-        )
-
-    messages.success(request, 'Book added to cart!')
+        Order.objects.create(user=request.user, book=book, quantity=1, status='cart')
+    messages.success(request, f"{book.title} added to cart!")
     return redirect('cart')
 
 @login_required
 def buy_now(request, pk):
-    """Buy book immediately."""
+    logger.info(f"Request: {request.method} {request.path}")
     book = get_object_or_404(Book, pk=pk)
-
-    order = Order.objects.create(
-        user=request.user,
-        book=book,
-        quantity=1,
-        total_price=book.price,
-        status='confirmed'
-    )
-
-    messages.success(request, 'Order placed successfully!')
-    return redirect('order_confirmation', order_id=order.id)
+    # buy now logic
+    return redirect('checkout')
 
 @login_required
 def add_to_wishlist(request, pk):
-    """Add book to wishlist."""
+    logger.info(f"Request: {request.method} {request.path}")
     book = get_object_or_404(Book, pk=pk)
-
-    wishlist_item, created = Wishlist.objects.get_or_create(
-        user=request.user,
-        book=book
-    )
-
-    if created:
-        messages.success(request, 'Book added to wishlist!')
-    else:
-        messages.info(request, 'Book already in wishlist!')
-
+    Wishlist.objects.get_or_create(user=request.user, book=book)
     return redirect('book_detail', pk=pk)
 
 @login_required
 def remove_from_wishlist(request, pk):
-    """Remove book from wishlist."""
+    logger.info(f"Request: {request.method} {request.path}")
     book = get_object_or_404(Book, pk=pk)
     Wishlist.objects.filter(user=request.user, book=book).delete()
-    messages.success(request, 'Book removed from wishlist!')
     return redirect('wishlist')
 
 @login_required
 def wishlist(request):
-    """Display user's wishlist."""
-    wishlist_items = Wishlist.objects.filter(user=request.user).select_related('book')
+    logger.info(f"Request: {request.method} {request.path}")
+    wishlist_items = Wishlist.objects.filter(user=request.user)
     return render(request, 'books/wishlist.html', {'wishlist_items': wishlist_items})
 
 @login_required
 def order_confirmation(request, order_id):
-    """Display order confirmation."""
-    order = get_object_or_404(Order, pk=order_id, user=request.user)
+    logger.info(f"Request: {request.method} {request.path}")
+    order = get_object_or_404(Order, id=order_id)
     return render(request, 'books/order_confirmation.html', {'order': order})
+
+@api_view(['GET'])
+def api_book_list(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    books = Book.objects.all()
+    serializer = BookSerializer(books, many=True)
+    return Response({'books': serializer.data})
+
+@api_view(['GET'])
+def api_chat_messages(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    messages = ChatMessage.objects.all()
+    # serializer
+    return Response({'messages': []})
+
+@api_view(['POST'])
+def api_send_chat_message(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    # send message
+    return Response({'status': 'ok'})
+
+@api_view(['POST'])
+def api_visual_search(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    if 'image' not in request.FILES:
+        return Response({'error': 'No image provided'}, status=400)
+
+    image_file = request.FILES['image']
+    try:
+        # Use the visual search function
+        similar_books = find_similar_books_enhanced(image_file, top_k=12)
+        # Process results with similarity percentages
+        results = []
+        for item in similar_books:
+            if len(item) >= 3:
+                book, similarity_percentage, book_type = item
+                serializer = BookSerializer(book)
+                result = serializer.data
+                result['similarity_percentage'] = round(similarity_percentage, 2)
+                result['book_type'] = book_type
+                results.append(result)
+        return Response({'results': results})
+    except Exception as e:
+        logger.error(f"Error in visual search: {e}")
+        return Response({'error': 'Failed to process image'}, status=500)
+
+@api_view(['POST'])
+def api_process_payment(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    # process payment
+    return Response({'status': 'ok'})
+
+@api_view(['POST'])
+def api_payment_webhook(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    # webhook
+    return Response({'status': 'ok'})
 
 @login_required
 def sell_book(request):
-    """Allow users to sell their books."""
+    logger.info(f"Request: {request.method} {request.path}")
     if request.method == 'POST':
-        title = request.POST.get('title')
-        author = request.POST.get('author')
-        category = request.POST.get('category')
-        genre = request.POST.get('genre')
-        description = request.POST.get('description')
-        price = request.POST.get('price')
-        condition = request.POST.get('condition')
-        cover_image = request.FILES.get('cover_image')
-
-        UserBook.objects.create(
-            seller=request.user,
-            title=title,
-            author=author,
-            category=category,
-            genre=genre,
-            description=description,
-            price=price,
-            condition=condition,
-            cover_image=cover_image,
-            is_available=True
-        )
-
-        messages.success(request, 'Book listed for sale successfully!')
+        # create user book
         return redirect('my_listings')
-
     return render(request, 'books/sell_book.html')
 
 @login_required
 def my_listings(request):
-    """Display user's book listings."""
-    listings = UserBook.objects.filter(seller=request.user)
-    return render(request, 'books/my_listings.html', {'listings': listings})
+    logger.info(f"Request: {request.method} {request.path}")
+    user_books = UserBook.objects.filter(seller=request.user)
+    return render(request, 'books/my_listings.html', {'user_books': user_books})
 
 @login_required
 def edit_listing(request, pk):
-    """Edit user's book listing."""
-    listing = get_object_or_404(UserBook, pk=pk, seller=request.user)
-
+    logger.info(f"Request: {request.method} {request.path}")
+    user_book = get_object_or_404(UserBook, pk=pk, seller=request.user)
     if request.method == 'POST':
-        listing.title = request.POST.get('title')
-        listing.author = request.POST.get('author')
-        listing.category = request.POST.get('category')
-        listing.genre = request.POST.get('genre')
-        listing.description = request.POST.get('description')
-        listing.price = request.POST.get('price')
-        listing.condition = request.POST.get('condition')
-
-        if request.FILES.get('cover_image'):
-            listing.cover_image = request.FILES.get('cover_image')
-
-        listing.save()
-        messages.success(request, 'Listing updated successfully!')
+        # update
         return redirect('my_listings')
-
-    return render(request, 'books/edit_listing.html', {'listing': listing})
+    return render(request, 'books/edit_listing.html', {'user_book': user_book})
 
 @login_required
 def delete_listing(request, pk):
-    """Delete user's book listing."""
-    listing = get_object_or_404(UserBook, pk=pk, seller=request.user)
-    listing.delete()
-    messages.success(request, 'Listing deleted successfully!')
+    logger.info(f"Request: {request.method} {request.path}")
+    user_book = get_object_or_404(UserBook, pk=pk, seller=request.user)
+    user_book.delete()
     return redirect('my_listings')
 
 @login_required
 def buy_user_book(request, pk):
-    """Buy a user-sold book."""
-    user_book = get_object_or_404(UserBook, pk=pk, is_available=True)
+    logger.info(f"Request: {request.method} {request.path}")
+    user_book = get_object_or_404(UserBook, pk=pk)
+    # buy logic
+    return redirect('checkout')
 
-    if request.method == 'POST':
-        # Create order for user book
-        Order.objects.create(
-            user=request.user,
-            user_book=user_book,
-            quantity=1,
-            total_price=user_book.price,
-            status='confirmed'
-        )
-
-        # Mark book as sold
-        user_book.is_available = False
-        user_book.save()
-
-        messages.success(request, 'Book purchased successfully!')
-        return redirect('order_confirmation', order_id=user_book.id)
-
-    return render(request, 'books/buy_user_book.html', {'user_book': user_book})
-
+@login_required
 def user_book_detail(request, pk):
-    """Display details of a user-sold book."""
+    logger.info(f"Request: {request.method} {request.path}")
     user_book = get_object_or_404(UserBook, pk=pk)
     return render(request, 'books/user_book_detail.html', {'user_book': user_book})
 
+@login_required
 def marketplace(request):
-    """Display marketplace with user-sold books."""
-    query = request.GET.get('q', '')
-    category = request.GET.get('category', '')
-
-    books = UserBook.objects.filter(is_available=True)
-
-    if query:
-        books = books.filter(
-            Q(title__icontains=query) |
-            Q(author__icontains=query) |
-            Q(description__icontains=query)
-        )
-
-    if category:
-        books = books.filter(category__iexact=category)
-
-    categories = UserBook.objects.values_list('category', flat=True).distinct()
-
-    context = {
-        'books': books,
-        'query': query,
-        'selected_category': category,
-        'categories': categories,
-    }
-    return render(request, 'books/marketplace.html', context)
+    logger.info(f"Request: {request.method} {request.path}")
+    user_books = UserBook.objects.all()
+    return render(request, 'books/marketplace.html', {'user_books': user_books})
 
 @login_required
 def add_to_comparison(request, pk):
-    """Add book to comparison list."""
-    book = get_object_or_404(Book, pk=pk)
-
-    # For simplicity, store in session
-    comparison_list = request.session.get('comparison_list', [])
-    if pk not in comparison_list:
-        comparison_list.append(pk)
-        request.session['comparison_list'] = comparison_list
-        messages.success(request, 'Book added to comparison!')
-    else:
-        messages.info(request, 'Book already in comparison list!')
-
-    return redirect('book_detail', pk=pk)
+    logger.info(f"Request: {request.method} {request.path}")
+    # add to comparison
+    return redirect('comparison')
 
 @login_required
 def remove_from_comparison(request, pk):
-    """Remove book from comparison list."""
-    comparison_list = request.session.get('comparison_list', [])
-    if pk in comparison_list:
-        comparison_list.remove(pk)
-        request.session['comparison_list'] = comparison_list
-        messages.success(request, 'Book removed from comparison!')
-
+    logger.info(f"Request: {request.method} {request.path}")
+    # remove from comparison
     return redirect('comparison')
 
 @login_required
 def comparison(request):
-    """Display book comparison."""
-    comparison_list = request.session.get('comparison_list', [])
-    books = Book.objects.filter(id__in=comparison_list)
-    return render(request, 'books/comparison.html', {'books': books})
+    logger.info(f"Request: {request.method} {request.path}")
+    # comparison
+    return render(request, 'books/comparison.html')
 
 @login_required
 def clear_comparison(request):
-    """Clear comparison list."""
-    request.session['comparison_list'] = []
-    messages.success(request, 'Comparison list cleared!')
+    logger.info(f"Request: {request.method} {request.path}")
+    # clear
     return redirect('comparison')
 
 @login_required
 def rate_seller(request, user_book_id):
-    """Rate a seller after purchasing their book."""
+    logger.info(f"Request: {request.method} {request.path}")
     user_book = get_object_or_404(UserBook, pk=user_book_id)
-
     if request.method == 'POST':
-        rating = int(request.POST.get('rating'))
-        comment = request.POST.get('comment')
-
-        SellerRating.objects.create(
-            buyer=request.user,
-            seller=user_book.seller,
-            user_book=user_book,
-            rating=rating,
-            comment=comment
-        )
-
-        messages.success(request, 'Seller rated successfully!')
-        return redirect('dashboard')
-
+        rating = request.POST.get('rating')
+        SellerRating.objects.create(user=request.user, seller=user_book.seller, rating=rating)
+        return redirect('user_book_detail', pk=user_book_id)
     return render(request, 'books/rate_seller.html', {'user_book': user_book})
 
-# API Views
-@api_view(['GET'])
-def api_book_list(request):
-    """API endpoint for book list with semantic search."""
-    query = request.GET.get('q', '')
-    category = request.GET.get('category', '')
-    genre = request.GET.get('genre', '')
-    sort_by = request.GET.get('sort', 'title')
+# Customer Service Views
+def help_center(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    return render(request, 'books/help_center.html')
 
-    books = Book.objects.all()
+def shipping_info(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    return render(request, 'books/shipping_info.html')
 
-    # Apply semantic search if query provided
-    if query:
-        search_results = semantic_search_books(query, top_n=50)
-        book_ids = [book.id for book, score in search_results if hasattr(book, 'id')]
-        if book_ids:
-            books = books.filter(id__in=book_ids)
+def returns_policy(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    return render(request, 'books/returns_policy.html')
 
-    # Apply filters
-    if category:
-        books = books.filter(category__iexact=category)
-    if genre:
-        books = books.filter(genre__iexact=genre)
+def track_order(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    return render(request, 'books/track_order.html')
 
-    # Apply sorting
-    if sort_by == 'price_low':
-        books = books.order_by('price')
-    elif sort_by == 'price_high':
-        books = books.order_by('-price')
-    elif sort_by == 'rating':
-        books = books.order_by('-rating')
-    elif sort_by == 'newest':
-        books = books.order_by('-created_at')
-    else:
-        books = books.order_by('title')
+def contact_us(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    return render(request, 'books/contact_us.html')
 
-    serializer = BookSerializer(books[:20], many=True)  # Limit to 20 results
-    return Response(serializer.data)
+def categories(request):
+    logger.info(f"Request: {request.method} {request.path}")
+    from django.db.models import Count
 
-@api_view(['GET'])
-def api_recommendations(request):
-    """API endpoint for AI-powered book recommendations."""
-    user_id = request.GET.get('user_id')
-    book_id = request.GET.get('book_id')
+    # Get all categories with book counts
+    categories_data = Book.objects.values('category').annotate(
+        count=Count('id')
+    ).order_by('-count')
 
-    if user_id:
-        recommendations = get_recommendations(user_id=user_id)
-    elif book_id:
-        recommendations = get_recommendations(book_id=book_id)
-    else:
-        return Response({'error': 'user_id or book_id required'}, status=400)
+    # Define category icons (SVG paths)
+    category_icons = {
+        'Fiction': 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+        'Non-Fiction': 'M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z',
+        'Romance': 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
+        'Thriller & Mystery': 'M7 2v11h3v9l7-12h-4l4-8z',
+        "Children's Books": 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
+        'Self-Help': 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 17.93c-3.94-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z',
+        'Biographies': 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
+        'Science & Technology': 'M9.4 16.6L4.8 12l4.6-4.6L8 6l-6 6 6 6 1.4-1.4zm5.2 0L19.2 12l-4.6-4.6L16 6l6 6-6 6-1.4-1.4z',
+        'Exam Preparation': 'M9 11H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm2-7h-1V2h-2v2H4c-1.1 0-1.99.9-1.99 2L2 20c0 1.1.89 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H4V8h16v11z',
+        'Academic & Textbooks': 'M8 16h8v2H8zm0-4h8v2H8zm6-10H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v13z',
+        'Business & Economics': 'M16 6l2.29 2.29-4.88 4.88-4-4L2 16.59 3.41 18l6-6 4 4 6.3-6.29L22 12V6z',
+        'Comics & Graphic Novels': 'M21 6v12c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2h14c1.1 0 2 .9 2 2zM8.5 10c0 .8-.7 1.5-1.5 1.5S5.5 10.8 5.5 10 6.2 8.5 7 8.5 8.5 9.2 8.5 10zM12 10c0 .8-.7 1.5-1.5 1.5S9 10.8 9 10s.7-1.5 1.5-1.5S12 9.2 12 10zm3.5 0c0 .8-.7 1.5-1.5 1.5s-1.5-.7-1.5-1.5.7-1.5 1.5-1.5 1.5.7 1.5 1.5z',
+        'Fantasy': 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+        'Literature & Classics': 'M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z',
+        'Health & Wellness': 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 18H7v-7h2v7zm4 0h-2V8h2v10zm4 0h-2v-4h2v4zm2-12H5V5h14v1z',
+        'History & Politics': 'M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z',
+        'Travel': 'M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z',
+        'Cookbooks': 'M8.1 13.34l2.83-2.83L3.91 3.5c-1.56 1.56-1.56 4.09 0 5.66l4.19 4.18zm6.78-1.81c1.53.71 3.68.21 5.27-1.38 1.91-1.91 2.28-4.65.81-6.12-1.46-1.46-4.2-1.1-6.12.81-1.59 1.59-2.09 3.74-1.38 5.27L3.7 19.87l1.41 1.41L12 14.41l6.88 6.88 1.41-1.41L13.41 13l1.47-1.47z',
+        'Poetry': 'M14 17H4v2h10v-2zm6-8H4v2h16V9zM4 15h16v-2H4v2zM4 5v2h16V5H4z',
+        'Art & Photography': 'M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z',
+    }
 
-    return Response({'recommendations': recommendations})
+    # Get featured/popular categories (top 4)
+    featured_categories = categories_data[:4]
 
-@api_view(['POST'])
-def api_chatbot(request):
-    """API endpoint for chatbot interaction."""
-    message = request.data.get('message')
-    user_id = request.data.get('user_id')
+    # Get recently viewed categories if user is authenticated
+    recently_viewed = []
+    if request.user.is_authenticated:
+        from .models import RecentlyViewed
+        recent_books = RecentlyViewed.objects.filter(user=request.user).order_by('-viewed_at')[:5]
+        recent_categories = set()
+        for rv in recent_books:
+            if rv.book.category not in recent_categories:
+                recent_categories.add(rv.book.category)
+                if len(recent_categories) >= 3:  # Limit to 3 recent categories
+                    break
+        recently_viewed = list(recent_categories)
 
-    if not message:
-        return Response({'error': 'Message is required'}, status=400)
-
-    # Import chatbot logic here to avoid circular imports
-    from .chatbot_utils import get_chatbot_response
-    response = get_chatbot_response(message, user_id)
-
-    return Response({'response': response})
-
-@api_view(['GET'])
-def api_chat_messages(request):
-    """API endpoint to get chat messages."""
-    user_id = request.GET.get('user_id')
-    if not user_id:
-        return Response({'error': 'user_id required'}, status=400)
-
-    messages = ChatMessage.objects.filter(user_id=user_id).order_by('-created_at')[:50]
-    message_data = [
-        {
-            'id': msg.id,
-            'message': msg.message,
-            'response': msg.response,
-            'created_at': msg.created_at,
-        }
-        for msg in messages
-    ]
-
-    return Response({'messages': message_data})
-
-@api_view(['POST'])
-def api_send_chat_message(request):
-    """API endpoint to send a chat message."""
-    message = request.data.get('message')
-    user_id = request.data.get('user_id')
-
-    if not message or not user_id:
-        return Response({'error': 'message and user_id required'}, status=400)
-
-    from .chatbot_utils import get_chatbot_response
-    response = get_chatbot_response(message, user_id)
-
-    # Save to database
-    ChatMessage.objects.create(
-        user_id=user_id,
-        message=message,
-        response=response
-    )
-
-    return Response({'response': response})
-
-@api_view(['POST'])
-def api_visual_search(request):
-    """API endpoint for visual search."""
-    if 'image' not in request.FILES:
-        return Response({'error': 'Image file required'}, status=400)
-
-    image_file = request.FILES['image']
-
-    try:
-        # Use advanced visual search
-        similar_books = find_similar_books_advanced(image_file, top_n=10)
-        results = [
-            {
-                'book_id': book.id,
-                'title': book.title,
-                'author': book.author,
-                'similarity_score': score,
-                'cover_image': book.cover_image.url if book.cover_image else None,
-            }
-            for book, score in similar_books
-        ]
-
-        return Response({'results': results})
-    except Exception as e:
-        return Response({'error': str(e)}, status=500)
-
-@api_view(['POST'])
-def api_process_payment(request):
-    """API endpoint for payment processing."""
-    order_id = request.data.get('order_id')
-    payment_id = request.data.get('payment_id')
-    signature = request.data.get('signature')
-
-    if not all([order_id, payment_id, signature]):
-        return Response({'error': 'Missing payment data'}, status=400)
-
-    # Verify payment with Razorpay
-    client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
-
-    try:
-        client.utility.verify_payment_signature({
-            'razorpay_order_id': order_id,
-            'razorpay_payment_id': payment_id,
-            'razorpay_signature': signature
-        })
-
-        # Update order status
-        order = Order.objects.get(razorpay_order_id=order_id)
-        order.status = 'paid'
-        order.razorpay_payment_id = payment_id
-        order.save()
-
-        # Create payment event
-        PaymentEvent.objects.create(
-            event='payment_successful',
-            payload={
-                'order_id': order.id,
-                'amount': float(order.total_price),
-                'payment_id': payment_id
-            }
-        )
-
-        return Response({'status': 'success'})
-
-    except Exception as e:
-        return Response({'error': str(e)}, status=400)
-
-@api_view(['POST'])
-def api_payment_webhook(request):
-    """Handle Razorpay payment webhooks."""
-    # Webhook signature verification would go here
-    data = request.data
-
-    # Process webhook data
-    if data.get('event') == 'payment.captured':
-        payment_id = data['payload']['payment']['entity']['id']
-        order_id = data['payload']['payment']['entity']['order_id']
-
-        try:
-            order = Order.objects.get(razorpay_order_id=order_id)
-            order.status = 'paid'
-            order.razorpay_payment_id = payment_id
-            order.save()
-
-            PaymentEvent.objects.create(
-                event='webhook_payment_captured',
-                payload={
-                    'order_id': order.id,
-                    'amount': float(order.total_price),
-                    'payment_id': payment_id
-                }
-            )
-
-        except Order.DoesNotExist:
-            pass
-
-    return Response({'status': 'ok'})
-
-# Helper Functions
-def generate_invoice_pdf(order_ids, shipping_info):
-    """Generate PDF invoice for orders."""
-    buffer = BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=letter)
-    styles = getSampleStyleSheet()
-    story = []
-
-    # Title
-    title = Paragraph("Order Invoice", styles['Heading1'])
-    story.append(title)
-    story.append(Spacer(1, 12))
-
-    # Order details
-    for order_id in order_ids:
-        order = Order.objects.get(id=order_id)
-
-        order_info = [
-            ['Order ID:', str(order.id)],
-            ['Date:', order.created_at.strftime('%Y-%m-%d %H:%M:%S')],
-            ['Book:', order.book.title if order.book else order.user_book.title],
-            ['Quantity:', str(order.quantity)],
-            ['Price:', f'₹{order.total_price}'],
-        ]
-
-        table = Table(order_info)
-        table.setStyle(TableStyle([
-            ('BACKGROUND', (0, 0), (-1, 0), colors.grey),
-            ('TEXTCOLOR', (0, 0), (-1, 0), colors.whitesmoke),
-            ('ALIGN', (0, 0), (-1, -1), 'LEFT'),
-            ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
-            ('FONTSIZE', (0, 0), (-1, 0), 14),
-            ('BOTTOMPADDING', (0, 0), (-1, 0), 12),
-            ('BACKGROUND', (0, 1), (-1, -1), colors.beige),
-            ('GRID', (0, 0), (-1, -1), 1, colors.black)
-        ]))
-
-        story.append(table)
-        story.append(Spacer(1, 12))
-
-    # Shipping info
-    shipping_title = Paragraph("Shipping Information", styles['Heading2'])
-    story.append(shipping_title)
-    story.append(Spacer(1, 12))
-
-    shipping_data = [
-        ['Name:', f"{shipping_info['first_name']} {shipping_info['last_name']}"],
-        ['Address:', shipping_info['address']],
-        ['City:', shipping_info['city']],
-        ['State:', shipping_info['state']],
-        ['ZIP:', shipping_info['zip']],
-    ]
-
-    shipping_table = Table(shipping_data)
-    shipping_table.setStyle(TableStyle([
-        ('GRID', (0, 0), (-1, -1), 1, colors.black)
-    ]))
-
-    story.append(shipping_table)
-
-    doc.build(story)
-    buffer.seek(0)
-    return buffer
-
-def send_order_confirmation_email(user, order_ids, shipping_info, pdf_buffer):
-    """Send order confirmation email with PDF invoice."""
-    subject = 'Order Confirmation - BiblioTrack'
-    html_message = get_template('books/order_confirmation_email.html').render({
-        'user': user,
-        'order_ids': order_ids,
-        'shipping_info': shipping_info,
+    return render(request, 'books/categories.html', {
+        'categories': categories_data,
+        'featured_categories': featured_categories,
+        'recently_viewed': recently_viewed,
+        'category_icons': category_icons,
     })
-
-    # In a real application, you would attach the PDF
-    # For demo purposes, just send the email
-    send_mail(
-        subject,
-        'Your order has been confirmed. Please find the invoice attached.',
-        settings.DEFAULT_FROM_EMAIL,
-        [user.email],
-        html_message=html_message,
-        fail_silently=True,
-    )

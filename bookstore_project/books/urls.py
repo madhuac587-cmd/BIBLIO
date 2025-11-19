@@ -3,6 +3,9 @@ from . import views
 
 urlpatterns = [
     path('', views.home, name='home'),
+    path('categories/', views.categories, name='categories'),
+    path('authors/', views.authors, name='authors'),
+    path('genres/', views.genres, name='genres'),
     path('books/', views.book_list, name='book_list'),
     path('books/<int:pk>/', views.book_detail, name='book_detail'),
     path('books/<int:pk>/add-review/', views.add_review, name='add_review'),
@@ -39,6 +42,7 @@ urlpatterns = [
     path('api/process-payment/', views.api_process_payment, name='api_process_payment'),
     path('api/payment/webhook/', views.api_payment_webhook, name='api_payment_webhook'),
     path('api/welcome/', views.api_welcome, name='api_welcome'),
+    path('api/hello/', views.api_hello, name='api_hello'),
 
     # User book selling URLs
     path('sell-book/', views.sell_book, name='sell_book'),
@@ -53,4 +57,12 @@ urlpatterns = [
     path('comparison/', views.comparison, name='comparison'),
     path('clear-comparison/', views.clear_comparison, name='clear_comparison'),
     path('rate-seller/<int:user_book_id>/', views.rate_seller, name='rate_seller'),
+
+    # Customer Service URLs
+    path('help-center/', views.help_center, name='help_center'),
+    path('shipping-info/', views.shipping_info, name='shipping_info'),
+    path('returns-policy/', views.returns_policy, name='returns_policy'),
+    path('track-order/', views.track_order, name='track_order'),
+    path('contact-us/', views.contact_us, name='contact_us'),
+    path('visual-search-demo/', views.visual_search_demo, name='visual_search_demo'),
 ]

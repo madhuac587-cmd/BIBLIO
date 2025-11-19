@@ -1,0 +1,288 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Shipping Information - BiblioTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-5" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); min-height: 100vh;">
+    <div class="container">
+        <!-- Header -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-truck me-3"></i>Shipping Information
+            </h1>
+            <p class="lead text-muted">Fast, reliable delivery across India and worldwide</p>
+        </div>
+
+        <div class="row">
+            <!-- Main Content -->
+            <div class="col-lg-8">
+                <!-- Delivery Timelines -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-primary text-white" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-clock me-2"></i>Delivery Timelines
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row g-4">
+                            <div class="col-md-4">
+                                <div class="text-center p-3 bg-light rounded-3">
+                                    <i class="fas fa-city fa-3x text-primary mb-3"></i>
+                                    <h5 class="fw-bold">Metro Cities</h5>
+                                    <p class="text-muted mb-2">Delhi, Mumbai, Bangalore, Chennai, Kolkata, Hyderabad, Pune</p>
+                                    <div class="bg-success text-white rounded-pill py-2 px-3 d-inline-block">
+                                        <strong>1-2 Days</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-3 bg-light rounded-3">
+                                    <i class="fas fa-building fa-3x text-info mb-3"></i>
+                                    <h5 class="fw-bold">Urban Areas</h5>
+                                    <p class="text-muted mb-2">Other major cities and towns</p>
+                                    <div class="bg-info text-white rounded-pill py-2 px-3 d-inline-block">
+                                        <strong>2-4 Days</strong>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="text-center p-3 bg-light rounded-3">
+                                    <i class="fas fa-map-marked-alt fa-3x text-warning mb-3"></i>
+                                    <h5 class="fw-bold">Rural Areas</h5>
+                                    <p class="text-muted mb-2">Remote locations and villages</p>
+                                    <div class="bg-warning text-white rounded-pill py-2 px-3 d-inline-block">
+                                        <strong>4-7 Days</strong>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Shipping Charges -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-success text-white" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-rupee-sign me-2"></i>Shipping Charges
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Order Value</th>
+                                        <th>Metro Cities</th>
+                                        <th>Urban Areas</th>
+                                        <th>Rural Areas</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr>
+                                        <td><strong>₹0 - ₹499</strong></td>
+                                        <td class="text-success fw-bold">₹50</td>
+                                        <td class="text-success fw-bold">₹80</td>
+                                        <td class="text-success fw-bold">₹120</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>₹500 - ₹999</strong></td>
+                                        <td class="text-success fw-bold">₹30</td>
+                                        <td class="text-success fw-bold">₹60</td>
+                                        <td class="text-success fw-bold">₹100</td>
+                                    </tr>
+                                    <tr>
+                                        <td><strong>₹1000+</strong></td>
+                                        <td class="text-success fw-bold bg-light"><strong>FREE</strong></td>
+                                        <td class="text-success fw-bold bg-light"><strong>FREE</strong></td>
+                                        <td class="text-success fw-bold">₹50</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="alert alert-info mt-3" style="border-radius: 10px;">
+                            <i class="fas fa-info-circle me-2"></i>
+                            <strong>Note:</strong> Free shipping on orders above ₹1000 (except rural areas). Additional charges may apply for heavy or oversized books.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cash on Delivery -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-warning text-dark" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-money-bill-wave me-2"></i>Cash on Delivery
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5 class="text-warning mb-3">Available on Orders</h5>
+                                <ul class="list-unstyled">
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Up to ₹5000</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>All major cities</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Selected rural areas</li>
+                                    <li class="mb-2"><i class="fas fa-check text-success me-2"></i>Prepaid orders eligible</li>
+                                </ul>
+                            </div>
+                            <div class="col-md-6">
+                                <h5 class="text-warning mb-3">COD Charges</h5>
+                                <div class="bg-light p-3 rounded-3">
+                                    <p class="mb-1"><strong>₹0 - ₹500:</strong> ₹25</p>
+                                    <p class="mb-1"><strong>₹501 - ₹1000:</strong> ₹50</p>
+                                    <p class="mb-1"><strong>₹1001+:</strong> FREE</p>
+                                    <p class="text-muted small mt-2">*Additional ₹25 for rural areas</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- International Shipping -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-info text-white" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-globe me-2"></i>International Shipping
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5 class="text-info mb-3">Shipping Zones</h5>
+                                <div class="mb-3">
+                                    <strong>Zone 1:</strong> USA, UK, Canada, Australia<br>
+                                    <span class="badge bg-primary">7-14 days</span>
+                                </div>
+                                <div class="mb-3">
+                                    <strong>Zone 2:</strong> Europe, Singapore, UAE<br>
+                                    <span class="badge bg-primary">10-18 days</span>
+                                </div>
+                                <div class="mb-3">
+                                    <strong>Zone 3:</strong> Other countries<br>
+                                    <span class="badge bg-primary">15-25 days</span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <h5 class="text-info mb-3">International Charges</h5>
+                                <div class="bg-light p-3 rounded-3">
+                                    <p class="mb-1"><strong>Zone 1:</strong> ₹500 + 5% of order value</p>
+                                    <p class="mb-1"><strong>Zone 2:</strong> ₹800 + 7% of order value</p>
+                                    <p class="mb-1"><strong>Zone 3:</strong> ₹1200 + 10% of order value</p>
+                                    <p class="text-muted small mt-2">*Customs duties not included</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Courier Partners -->
+                <div class="card shadow-lg border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-secondary text-white" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-shipping-fast me-2"></i>Our Courier Partners
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row text-center g-4">
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 bg-light rounded-3">
+                                    <i class="fas fa-truck fa-3x text-primary mb-2"></i>
+                                    <h6 class="mb-0">Delhivery</h6>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 bg-light rounded-3">
+                                    <i class="fas fa-box fa-3x text-success mb-2"></i>
+                                    <h6 class="mb-0">Blue Dart</h6>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 bg-light rounded-3">
+                                    <i class="fas fa-plane fa-3x text-info mb-2"></i>
+                                    <h6 class="mb-0">FedEx</h6>
+                                </div>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <div class="p-3 bg-light rounded-3">
+                                    <i class="fas fa-shipping-fast fa-3x text-warning mb-2"></i>
+                                    <h6 class="mb-0">DTDC</h6>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Delivery Estimator -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <div class="card-body p-4">
+                        <h5 class="card-title mb-4">
+                            <i class="fas fa-calculator me-2"></i>Delivery Estimator
+                        </h5>
+                        <form id="delivery-estimator">
+                            <div class="mb-3">
+                                <label for="pincode" class="form-label">Enter Pincode</label>
+                                <input type="text" class="form-control" id="pincode" placeholder="110001" maxlength="6" style="border-radius: 10px;">
+                            </div>
+                            <button type="submit" class="btn btn-light btn-lg w-100 fw-bold" style="border-radius: 15px;">
+                                <i class="fas fa-search me-2"></i>Check Delivery
+                            </button>
+                        </form>
+                        <div id="estimator-result" class="mt-3 d-none">
+                            <div class="alert alert-success" style="border-radius: 10px;">
+                                <h6 class="alert-heading mb-2">Estimated Delivery</h6>
+                                <p class="mb-1"><strong>Standard:</strong> 2-3 days</p>
+                                <p class="mb-0"><strong>Express:</strong> 1 day</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Links -->
+                <div class="card shadow-lg border-0" style="border-radius: 20px;">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3">
+                            <i class="fas fa-link text-primary me-2"></i>Quick Links
+                        </h6>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'track_order' %}" class="btn btn-outline-primary" style="border-radius: 10px;">
+                                <i class="fas fa-search me-2"></i>Track Your Order
+                            </a>
+                            <a href="{% url 'returns_policy' %}" class="btn btn-outline-success" style="border-radius: 10px;">
+                                <i class="fas fa-undo me-2"></i>Returns Policy
+                            </a>
+                            <a href="{% url 'help_center' %}" class="btn btn-outline-info" style="border-radius: 10px;">
+                                <i class="fas fa-question-circle me-2"></i>Help Center
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Delivery Estimator
+    const estimatorForm = document.getElementById('delivery-estimator');
+    const resultDiv = document.getElementById('estimator-result');
+
+    estimatorForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const pincode = document.getElementById('pincode').value;
+
+        if (pincode.length === 6 && /^\d+$/.test(pincode)) {
+            // Simulate API call
+            resultDiv.classList.remove('d-none');
+            // In real implementation, make AJAX call to check delivery
+        } else {
+            alert('Please enter a valid 6-digit pincode');
+        }
+    });
+});
+</script>
+{% endblock %}

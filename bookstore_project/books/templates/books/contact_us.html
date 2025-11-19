@@ -1,0 +1,283 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Contact Us - BiblioTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-5" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); min-height: 100vh;">
+    <div class="container">
+        <!-- Header -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-envelope me-3"></i>Contact Us
+            </h1>
+            <p class="lead text-muted">We're here to help! Get in touch with our support team</p>
+        </div>
+
+        <div class="row">
+            <!-- Contact Form -->
+            <div class="col-lg-8">
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-primary text-white text-center" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-paper-plane me-2"></i>Send us a Message
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <form id="contact-form">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="name" class="form-label fw-bold">
+                                        <i class="fas fa-user me-2 text-primary"></i>Full Name
+                                    </label>
+                                    <input type="text" class="form-control form-control-lg" id="name" placeholder="Enter your full name" style="border-radius: 10px;" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="email" class="form-label fw-bold">
+                                        <i class="fas fa-envelope me-2 text-primary"></i>Email Address
+                                    </label>
+                                    <input type="email" class="form-control form-control-lg" id="email" placeholder="Enter your email" style="border-radius: 10px;" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="phone" class="form-label fw-bold">
+                                        <i class="fas fa-phone me-2 text-primary"></i>Phone Number
+                                    </label>
+                                    <input type="tel" class="form-control form-control-lg" id="phone" placeholder="Enter your phone number" style="border-radius: 10px;">
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="subject" class="form-label fw-bold">
+                                        <i class="fas fa-tag me-2 text-primary"></i>Subject
+                                    </label>
+                                    <select class="form-select form-select-lg" id="subject" style="border-radius: 10px;" required>
+                                        <option value="">Select a subject</option>
+                                        <option value="order">Order Related</option>
+                                        <option value="shipping">Shipping & Delivery</option>
+                                        <option value="returns">Returns & Refunds</option>
+                                        <option value="payment">Payment Issues</option>
+                                        <option value="account">Account Support</option>
+                                        <option value="other">Other</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <label for="message" class="form-label fw-bold">
+                                        <i class="fas fa-comment me-2 text-primary"></i>Message
+                                    </label>
+                                    <textarea class="form-control" id="message" rows="5" placeholder="Describe your query or issue in detail..." style="border-radius: 10px; resize: vertical;" required></textarea>
+                                </div>
+                            </div>
+                            <div class="text-center mt-4">
+                                <button type="submit" class="btn btn-primary btn-lg px-5" style="border-radius: 15px;">
+                                    <i class="fas fa-paper-plane me-2"></i>Send Message
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Success/Error Messages -->
+                <div id="form-message" class="d-none">
+                    <div class="alert alert-success alert-dismissible fade show" style="border-radius: 15px;">
+                        <i class="fas fa-check-circle me-2"></i>
+                        <strong>Message Sent!</strong> We'll get back to you within 24 hours.
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Information -->
+            <div class="col-lg-4">
+                <!-- Customer Care -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-success text-white text-center" style="border-radius: 20px 20px 0 0 !important;">
+                        <h5 class="mb-0">
+                            <i class="fas fa-headset me-2"></i>Customer Care
+                        </h5>
+                    </div>
+                    <div class="card-body p-4 text-center">
+                        <div class="mb-3">
+                            <i class="fas fa-phone fa-2x text-success mb-3"></i>
+                            <h6 class="fw-bold">Call Us</h6>
+                            <p class="mb-1">
+                                <strong>+91 98765 43210</strong>
+                            </p>
+                            <small class="text-muted">Mon-Sat: 9 AM - 9 PM</small>
+                        </div>
+                        <hr>
+                        <div class="mb-3">
+                            <i class="fas fa-envelope fa-2x text-info mb-3"></i>
+                            <h6 class="fw-bold">Email Us</h6>
+                            <p class="mb-1">
+                                <strong>support@biblioTrack.com</strong>
+                            </p>
+                            <small class="text-muted">We respond within 24 hours</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Operating Hours -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-info text-white text-center" style="border-radius: 20px 20px 0 0 !important;">
+                        <h5 class="mb-0">
+                            <i class="fas fa-clock me-2"></i>Operating Hours
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="row text-center g-3">
+                            <div class="col-6">
+                                <div class="p-2 bg-light rounded-3">
+                                    <h6 class="fw-bold text-primary mb-1">Mon - Sat</h6>
+                                    <p class="mb-0 small">9:00 AM - 9:00 PM</p>
+                                </div>
+                            </div>
+                            <div class="col-6">
+                                <div class="p-2 bg-light rounded-3">
+                                    <h6 class="fw-bold text-muted mb-1">Sunday</h6>
+                                    <p class="mb-0 small">10:00 AM - 6:00 PM</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-3 text-center">
+                            <small class="text-muted">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Response time: Within 24 hours
+                            </small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Office Address -->
+                <div class="card shadow-lg border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-secondary text-white text-center" style="border-radius: 20px 20px 0 0 !important;">
+                        <h5 class="mb-0">
+                            <i class="fas fa-map-marker-alt me-2"></i>Our Office
+                        </h5>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="text-center mb-3">
+                            <i class="fas fa-building fa-2x text-secondary mb-3"></i>
+                            <h6 class="fw-bold">BiblioTrack Headquarters</h6>
+                        </div>
+                        <address class="text-center">
+                            <strong>BiblioTrack Pvt. Ltd.</strong><br>
+                            123 Knowledge Street<br>
+                            Tech Park, Sector 5<br>
+                            Bangalore - 560001<br>
+                            Karnataka, India
+                        </address>
+                        <div class="mt-3 text-center">
+                            <iframe src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3888.8!2d77.5946!3d12.9716!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x0%3A0x0!2zMTLCsDU4JzE3LjciTiA3N8KwMzUnNDAuNiJF!5e0!3m2!1sen!2sin!4v1634567890123!5m2!1sen!2sin" width="100%" height="150" style="border:0; border-radius: 10px;" allowfullscreen="" loading="lazy"></iframe>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Links -->
+        <div class="row mt-5">
+            <div class="col-12">
+                <div class="card shadow-lg border-0" style="border-radius: 20px;">
+                    <div class="card-body p-4">
+                        <h5 class="text-center mb-4 fw-bold">
+                            <i class="fas fa-link text-primary me-2"></i>Quick Links
+                        </h5>
+                        <div class="row text-center g-3">
+                            <div class="col-md-3">
+                                <a href="{% url 'help_center' %}" class="text-decoration-none">
+                                    <div class="p-3 bg-light rounded-3 h-100" style="transition: all 0.3s ease;">
+                                        <i class="fas fa-question-circle fa-2x text-primary mb-2"></i>
+                                        <h6 class="fw-bold">Help Center</h6>
+                                        <small class="text-muted">Find answers to common questions</small>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-3">
+                                <a href="{% url 'track_order' %}" class="text-decoration-none">
+                                    <div class="p-3 bg-light rounded-3 h-100" style="transition: all 0.3s ease;">
+                                        <i class="fas fa-search fa-2x text-success mb-2"></i>
+                                        <h6 class="fw-bold">Track Order</h6>
+                                        <small class="text-muted">Check your order status</small>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-3">
+                                <a href="{% url 'returns_policy' %}" class="text-decoration-none">
+                                    <div class="p-3 bg-light rounded-3 h-100" style="transition: all 0.3s ease;">
+                                        <i class="fas fa-undo fa-2x text-warning mb-2"></i>
+                                        <h6 class="fw-bold">Returns</h6>
+                                        <small class="text-muted">Return & refund policy</small>
+                                    </div>
+                                </a>
+                            </div>
+                            <div class="col-md-3">
+                                <a href="{% url 'shipping_info' %}" class="text-decoration-none">
+                                    <div class="p-3 bg-light rounded-3 h-100" style="transition: all 0.3s ease;">
+                                        <i class="fas fa-truck fa-2x text-info mb-2"></i>
+                                        <h6 class="fw-bold">Shipping</h6>
+                                        <small class="text-muted">Delivery information</small>
+                                    </div>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const contactForm = document.getElementById('contact-form');
+    const formMessage = document.getElementById('form-message');
+
+    contactForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const formData = {
+            name: document.getElementById('name').value,
+            email: document.getElementById('email').value,
+            phone: document.getElementById('phone').value,
+            subject: document.getElementById('subject').value,
+            message: document.getElementById('message').value
+        };
+
+        // Basic validation
+        if (!formData.name || !formData.email || !formData.subject || !formData.message) {
+            alert('Please fill in all required fields');
+            return;
+        }
+
+        // Email validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(formData.email)) {
+            alert('Please enter a valid email address');
+            return;
+        }
+
+        // Simulate form submission
+        // In real implementation, make AJAX call to submit form
+        setTimeout(() => {
+            formMessage.classList.remove('d-none');
+            contactForm.reset();
+            // Scroll to message
+            formMessage.scrollIntoView({ behavior: 'smooth' });
+        }, 1000);
+    });
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.15) !important;
+    transition: all 0.3s ease;
+}
+
+.bg-light:hover {
+    background-color: #e9ecef !important;
+}
+</style>
+{% endblock %}

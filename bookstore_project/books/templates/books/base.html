@@ -25,6 +25,56 @@
             border-color: #d49a5f;
             color: #1B263B;
         }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s, visibility 0.3s;
+        }
+        .modal-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        .modal-content {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .upload-zone {
+            border: 2px dashed #ddd;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.3s;
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: #E0A96D;
+        }
+        .spinner-border-ai {
+            width: 3rem;
+            height: 3rem;
+            border: 0.25em solid #f3f3f3;
+            border-top: 0.25em solid #E0A96D;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
@@ -37,9 +87,9 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav me-auto">
                     <li class="nav-item"><a class="nav-link" href="{% url 'home' %}">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'book_list' %}">Categories</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'book_list' %}">Genres</a></li>
-                    <li class="nav-item"><a class="nav-link" href="{% url 'book_list' %}">Authors</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'categories' %}">Categories</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'genres' %}">Genres</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'authors' %}">Authors</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'book_list' %}">Top 10 Books</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'book_club' %}">Book Club</a></li>
                     <li class="nav-item"><a class="nav-link" href="{% url 'marketplace' %}"><i class="fas fa-store"></i> Marketplace</a></li>
@@ -47,6 +97,12 @@
                 <form class="d-flex me-3" method="GET" action="{% url 'book_list' %}">
                     <input class="form-control me-2" type="search" name="author" placeholder="Search by author..." aria-label="Search">
                     <button class="btn btn-outline-light" type="submit">Search</button>
+                    <button class="btn btn-outline-light ms-2" id="visualSearchBtn" type="button" title="Visual Search">
+                        <svg width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+                            <path d="M15 12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h1.172a3 3 0 0 0 2.12-.879l.83-.828A1 1 0 0 1 6.827 3h2.344a1 1 0 0 1 .707.293l.828.828A3 3 0 0 0 12.828 5H14a1 1 0 0 1 1 1v6zM2 4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2h-1.172a2 2 0 0 1-1.414-.586l-.828-.828A2 2 0 0 0 9.172 2H6.828a2 2 0 0 0-1.414.586l-.828.828A2 2 0 0 1 3.172 4H2z"/>
+                            <path d="M8 11a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5zm0 1a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 6.5a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0z"/>
+                        </svg>
+                    </button>
                 </form>
                 <ul class="navbar-nav">
                     {% if user.is_authenticated %}

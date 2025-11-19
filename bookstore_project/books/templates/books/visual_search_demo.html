@@ -1,0 +1,59 @@
+{% extends 'books/base.html' %}
+{% load static %}
+
+{% block title %}Visual Search Demo - BiblioTrack{% endblock %}
+
+{% block extra_head %}
+<link rel="stylesheet" href="{% static 'css/visual_search.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="container" style="padding: 40px 20px;">
+    <div style="text-align: center; margin-bottom: 40px;">
+        <h1 style="color: #222222; font-family: 'Poppins', sans-serif; margin-bottom: 10px;">Visual Search Demo</h1>
+        <p style="color: #666; font-size: 18px; max-width: 600px; margin: 0 auto;">
+            Experience BooksWagon-style visual search. Upload or capture a book cover image to find similar books in our collection.
+        </p>
+    </div>
+
+    <!-- Include the visual search component -->
+    {% include 'books/visual_search_component.html' %}
+
+    <!-- Demo Instructions -->
+    <div style="background: #F5F5F5; border-radius: 12px; padding: 30px; margin-top: 40px; text-align: center;">
+        <h3 style="color: #222222; font-family: 'Poppins', sans-serif; margin-bottom: 20px;">How It Works</h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 20px;">
+            <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <div style="font-size: 24px; margin-bottom: 10px;">📸</div>
+                <h4 style="color: #222222; margin: 0 0 10px 0;">1. Capture Image</h4>
+                <p style="color: #666; margin: 0;">Use your camera or select an image from your gallery</p>
+            </div>
+            <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <div style="font-size: 24px; margin-bottom: 10px;">🔍</div>
+                <h4 style="color: #222222; margin: 0 0 10px 0;">2. AI Analysis</h4>
+                <p style="color: #666; margin: 0;">Our AI analyzes the book cover and finds similar matches</p>
+            </div>
+            <div style="background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+                <div style="font-size: 24px; margin-bottom: 10px;">📚</div>
+                <h4 style="color: #222222; margin: 0 0 10px 0;">3. Discover Books</h4>
+                <p style="color: #666; margin: 0;">Browse through similar books and find your next read</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Technical Details -->
+    <div style="background: white; border-radius: 12px; padding: 30px; margin-top: 30px; border: 1px solid #F5F5F5;">
+        <h3 style="color: #222222; font-family: 'Poppins', sans-serif; margin-bottom: 20px;">Technical Features</h3>
+        <ul style="color: #666; line-height: 1.6;">
+            <li><strong>Mobile-First Design:</strong> Optimized for touch devices and mobile cameras</li>
+            <li><strong>Image Compression:</strong> Automatic optimization to reduce upload size</li>
+            <li><strong>Responsive UI:</strong> Works seamlessly across all device sizes</li>
+            <li><strong>Accessibility:</strong> Screen reader friendly with proper ARIA labels</li>
+            <li><strong>Progressive Enhancement:</strong> Graceful fallback for older browsers</li>
+            <li><strong>BooksWagon Styling:</strong> Matches the signature red and white color scheme</li>
+        </ul>
+    </div>
+</div>
+
+<script src="{% static 'js/visual_search.js' %}"></script>
+{% endblock %}

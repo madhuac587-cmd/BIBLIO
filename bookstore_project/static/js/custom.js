@@ -28,35 +28,28 @@ document.addEventListener('DOMContentLoaded', function() {
     const chatInput = document.getElementById('chat-input');
     const chatSend = document.getElementById('chat-send');
     const chatMessages = document.getElementById('chat-messages');
-    const imageBtn = document.getElementById('image-btn');
-    const imageUpload = document.getElementById('image-upload');
+
 
     if (chatbotToggle && chatbot) {
         chatbotToggle.addEventListener('click', () => {
-            chatbot.classList.toggle('show');
-            if (chatbot.classList.contains('show')) {
+            chatbot.classList.toggle('d-none');
+            if (!chatbot.classList.contains('d-none')) {
                 chatInput.focus();
             }
         });
 
         if (chatbotClose) {
             chatbotClose.addEventListener('click', () => {
-                chatbot.classList.remove('show');
+                chatbot.classList.add('d-none');
             });
         }
 
-        // Image upload button
-        if (imageBtn && imageUpload) {
-            imageBtn.addEventListener('click', () => {
-                imageUpload.click();
-            });
-        }
+
 
         function sendMessage() {
             const query = chatInput.value.trim();
-            const imageFile = document.getElementById('image-upload').files[0];
 
-            if (!query && !imageFile) return;
+            if (!query) return;
 
             // Add user message with animation
             const userMessage = document.createElement('div');
@@ -64,11 +57,7 @@ document.addEventListener('DOMContentLoaded', function() {
             userMessage.style.opacity = '0';
             userMessage.style.transform = 'translateY(20px)';
 
-            if (imageFile) {
-                userMessage.innerHTML = `<img src="${URL.createObjectURL(imageFile)}" style="max-width: 200px; max-height: 200px; border-radius: 8px; margin-bottom: 8px;"><br>${query || 'Image search'}`;
-            } else {
-                userMessage.textContent = query;
-            }
+            userMessage.textContent = query;
 
             chatMessages.appendChild(userMessage);
 
@@ -80,7 +69,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }, 10);
 
             chatInput.value = '';
-            document.getElementById('image-upload').value = '';
             chatMessages.scrollTop = chatMessages.scrollHeight;
 
             // Show typing indicator with animation
@@ -101,19 +89,8 @@ document.addEventListener('DOMContentLoaded', function() {
             recommendationLoader.classList.add('show');
 
             // Prepare request data
-            let requestData;
-            let headers = { 'X-CSRFToken': getCSRFToken() };
-
-            if (imageFile) {
-                // Send image for visual search
-                requestData = new FormData();
-                requestData.append('image', imageFile);
-                if (query) requestData.append('query', query);
-            } else {
-                // Send text query
-                requestData = JSON.stringify({ query });
-                headers['Content-Type'] = 'application/json';
-            }
+            let requestData = JSON.stringify({ query });
+            let headers = { 'X-CSRFToken': getCSRFToken(), 'Content-Type': 'application/json' };
 
             // Send to API with timeout and robust handling
             const controller = new AbortController();
@@ -246,10 +223,9 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Visual search modal
-    const visualSearchBtn = document.querySelector('label[for="visualSearch"]');
-    const visualSearchInput = document.getElementById('visualSearch');
+    const visualSearchBtn = document.getElementById('visualSearchBtn');
 
-    if (visualSearchBtn && visualSearchInput) {
+    if (visualSearchBtn) {
         const modal = createVisualSearchModal();
         document.body.appendChild(modal);
 

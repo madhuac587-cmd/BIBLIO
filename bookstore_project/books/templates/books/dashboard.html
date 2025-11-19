@@ -1,4 +1,5 @@
 {% extends 'books/base.html' %}
+{% load custom_filters %}
 
 {% block title %}Dashboard - BiblioTrack{% endblock %}
 
@@ -19,12 +20,12 @@
                 <p class="card-text">Payment ID: {{ order.razorpay_payment_id }}</p>
                 {% endif %}
                 <small class="text-muted">{{ order.ordered_at|date:"M d, Y H:i" }}</small>
-                {% if order.user_book and (order.status == 'delivered' or order.status == 'shipped' or order.status == 'processing' or order.status == 'pending') %}
-                    {% with existing_rating=order.user_book.sellerrating_set.filter(buyer=request.user).first %}
+                {% if order.user_book and order.status in 'delivered,shipped,processing,pending' %}
+                    {% with existing_rating=order.user_book|get_rating:request.user %}
                         {% if existing_rating %}
                             <div class="mt-2">
                                 <small class="text-success">You rated this seller {{ existing_rating.rating }} star{{ existing_rating.rating|pluralize }}</small>
-                                <a href="{% url 'rate_seller' order.user_book.id %}" class="btn btn-sm btn-outline-primary ml-2">Update Rating</a>
+                                <a href="{% url 'rate_seller' order.user_book.id %}" class="btn btn-sm btn-outline-primary ms-2">Update Rating</a>
                             </div>
                         {% else %}
                             <div class="mt-2">
@@ -114,3 +115,4 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 </script>
 {% endblock %}
+

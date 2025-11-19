@@ -162,12 +162,12 @@
     </div>
 </div>
 
-<h2 class="mb-4 text-center fw-bold">Top 10 Trending Books</h2>
+<h2 class="mb-4 text-center fw-bold">Top 10 Books</h2>
 <div class="row">
     {% for book in top_books %}
     <div class="col-lg-2 col-md-3 col-sm-6 mb-4">
         <div class="card book-card h-100 position-relative">
-            <div class="position-absolute top-0 start-0 bg-danger text-white px-2 py-1 rounded-end" style="font-size: 0.8rem;">
+            <div class="position-absolute top-0 start-0 bg-warning text-dark px-2 py-1 rounded-end" style="font-size: 0.8rem;">
                 #{{ forloop.counter }}
             </div>
             {% if user.is_authenticated %}
@@ -204,7 +204,7 @@
     {% endfor %}
 </div>
 
-<h2 class="mb-4 text-center fw-bold">Best Sellers</h2>
+<h2 class="mb-4 text-center fw-bold">Top 10 Best Sellers</h2>
 <div class="row">
     {% for book in best_sellers %}
     <div class="col-lg-2 col-md-3 col-sm-6 mb-4">
@@ -277,46 +277,5 @@ function toggleWishlist(bookId) {
     })
     .catch(error => console.error('Error:', error));
 }
-
-document.addEventListener('DOMContentLoaded', function() {
-    const chatbot = document.getElementById('chatbot');
-    const toggle = document.getElementById('chatbot-toggle');
-    const close = document.getElementById('chatbot-close');
-    const input = document.getElementById('chat-input');
-    const send = document.getElementById('chat-send');
-    const messages = document.getElementById('chat-messages');
-
-    toggle.addEventListener('click', () => chatbot.classList.toggle('d-none'));
-    close.addEventListener('click', () => chatbot.classList.add('d-none'));
-
-    send.addEventListener('click', sendMessage);
-    input.addEventListener('keypress', function(e) {
-        if (e.key === 'Enter') sendMessage();
-    });
-
-    function sendMessage() {
-        const query = input.value.trim();
-        if (!query) return;
-
-        messages.innerHTML += `<p><strong>You:</strong> ${query}</p>`;
-        input.value = '';
-
-        fetch('/api/chatbot/', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
-            },
-            body: JSON.stringify({ query })
-        })
-        .then(response => response.json())
-        .then(data => {
-            messages.innerHTML += `<p><strong>AI:</strong> ${data.response}</p>`;
-            messages.scrollTop = messages.scrollHeight;
-        });
-    }
-
-
-});
 </script>
 {% endblock %}

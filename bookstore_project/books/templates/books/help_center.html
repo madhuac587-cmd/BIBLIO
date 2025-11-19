@@ -1,0 +1,353 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Help Center - BiblioTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-5" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); min-height: 100vh;">
+    <div class="container">
+        <!-- Header -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-question-circle me-3"></i>Help Center
+            </h1>
+            <p class="lead text-muted">Find answers to your questions or get in touch with our support team</p>
+        </div>
+
+        <!-- Search Bar -->
+        <div class="row justify-content-center mb-5">
+            <div class="col-lg-6">
+                <div class="card shadow-lg border-0" style="border-radius: 20px;">
+                    <div class="card-body p-4">
+                        <div class="input-group input-group-lg">
+                            <span class="input-group-text bg-primary text-white border-0" style="border-radius: 15px 0 0 15px;">
+                                <i class="fas fa-search"></i>
+                            </span>
+                            <input type="text" class="form-control border-0" placeholder="How can we help?" style="border-radius: 0;" id="help-search">
+                            <button class="btn btn-primary px-4" type="button" style="border-radius: 0 15px 15px 0;">
+                                Search
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- FAQ Sections -->
+        <div class="row">
+            <!-- Main Content -->
+            <div class="col-lg-8">
+                <!-- Orders & Shipping -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-primary text-white" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-shopping-cart me-2"></i>Orders & Shipping
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="accordion" id="ordersAccordion">
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#order1">
+                                        <strong>How do I place an order?</strong>
+                                    </button>
+                                </h2>
+                                <div id="order1" class="accordion-collapse collapse show" data-bs-parent="#ordersAccordion">
+                                    <div class="accordion-body">
+                                        Browse our collection, add books to your cart, and proceed to checkout. You can pay using credit/debit cards, UPI, net banking, or cash on delivery.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#order2">
+                                        <strong>How long does delivery take?</strong>
+                                    </button>
+                                </h2>
+                                <div id="order2" class="accordion-collapse collapse" data-bs-parent="#ordersAccordion">
+                                    <div class="accordion-body">
+                                        Delivery typically takes 1-7 days depending on your location. Metro cities: 1-2 days, Urban areas: 2-4 days, Rural areas: 4-7 days.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#order3">
+                                        <strong>Can I track my order?</strong>
+                                    </button>
+                                </h2>
+                                <div id="order3" class="accordion-collapse collapse" data-bs-parent="#ordersAccordion">
+                                    <div class="accordion-body">
+                                        Yes! Use our Track Order page with your Order ID and email/mobile number to get real-time updates on your delivery status.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payments & Refunds -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-success text-white" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-credit-card me-2"></i>Payments & Refunds
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="accordion" id="paymentsAccordion">
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#payment1">
+                                        <strong>What payment methods do you accept?</strong>
+                                    </button>
+                                </h2>
+                                <div id="payment1" class="accordion-collapse collapse show" data-bs-parent="#paymentsAccordion">
+                                    <div class="accordion-body">
+                                        We accept all major credit/debit cards, UPI, net banking, wallets, and cash on delivery (up to ₹5000).
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#payment2">
+                                        <strong>How long do refunds take?</strong>
+                                    </button>
+                                </h2>
+                                <div id="payment2" class="accordion-collapse collapse" data-bs-parent="#paymentsAccordion">
+                                    <div class="accordion-body">
+                                        Refunds are processed within 5-7 business days after approval and credited to your original payment method.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Account Management -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-info text-white" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-user me-2"></i>Account Management
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="accordion" id="accountAccordion">
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#account1">
+                                        <strong>How do I reset my password?</strong>
+                                    </button>
+                                </h2>
+                                <div id="account1" class="accordion-collapse collapse show" data-bs-parent="#accountAccordion">
+                                    <div class="accordion-body">
+                                        Click "Forgot Password" on the login page, enter your email, and follow the instructions sent to your inbox.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#account2">
+                                        <strong>How do I update my profile?</strong>
+                                    </button>
+                                </h2>
+                                <div id="account2" class="accordion-collapse collapse" data-bs-parent="#accountAccordion">
+                                    <div class="accordion-body">
+                                        Go to your Dashboard and click on "Edit Profile" to update your personal information and preferences.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Book Availability -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-warning text-dark" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-book me-2"></i>Book Availability
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="accordion" id="booksAccordion">
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#book1">
+                                        <strong>How do I check book availability?</strong>
+                                    </button>
+                                </h2>
+                                <div id="book1" class="accordion-collapse collapse show" data-bs-parent="#booksAccordion">
+                                    <div class="accordion-body">
+                                        All books displayed on our site are currently available. If a book is out of stock, it won't appear in search results.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#book2">
+                                        <strong>Can I request a specific book?</strong>
+                                    </button>
+                                </h2>
+                                <div id="book2" class="accordion-collapse collapse" data-bs-parent="#booksAccordion">
+                                    <div class="accordion-body">
+                                        Yes! Contact our support team with the book details, and we'll try to source it for you within 7-10 days.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Offers & Coupons -->
+                <div class="card shadow-lg border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-danger text-white" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-tags me-2"></i>Offers & Coupons
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <div class="accordion" id="offersAccordion">
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light" type="button" data-bs-toggle="collapse" data-bs-target="#offer1">
+                                        <strong>How do I apply a coupon code?</strong>
+                                    </button>
+                                </h2>
+                                <div id="offer1" class="accordion-collapse collapse show" data-bs-parent="#offersAccordion">
+                                    <div class="accordion-body">
+                                        Enter the coupon code in the "Have a coupon?" field during checkout. The discount will be applied automatically.
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="accordion-item border-0 mb-3" style="border-radius: 10px !important; overflow: hidden;">
+                                <h2 class="accordion-header">
+                                    <button class="accordion-button bg-light collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#offer2">
+                                        <strong>Can I combine multiple offers?</strong>
+                                    </button>
+                                </h2>
+                                <div id="offer2" class="accordion-collapse collapse" data-bs-parent="#offersAccordion">
+                                    <div class="accordion-body">
+                                        Generally, only one coupon can be applied per order. However, some bank offers may be combined with store discounts.
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sidebar -->
+            <div class="col-lg-4">
+                <!-- Quick Links -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3">
+                            <i class="fas fa-link text-primary me-2"></i>Quick Links
+                        </h6>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'track_order' %}" class="btn btn-outline-primary" style="border-radius: 10px;">
+                                <i class="fas fa-search me-2"></i>Track Order
+                            </a>
+                            <a href="{% url 'returns_policy' %}" class="btn btn-outline-success" style="border-radius: 10px;">
+                                <i class="fas fa-undo me-2"></i>Returns Policy
+                            </a>
+                            <a href="{% url 'shipping_info' %}" class="btn btn-outline-info" style="border-radius: 10px;">
+                                <i class="fas fa-truck me-2"></i>Shipping Info
+                            </a>
+                            <a href="{% url 'contact_us' %}" class="btn btn-outline-warning" style="border-radius: 10px;">
+                                <i class="fas fa-envelope me-2"></i>Contact Support
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Popular Topics -->
+                <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                    <div class="card-body p-4">
+                        <h6 class="fw-bold mb-3">
+                            <i class="fas fa-fire text-danger me-2"></i>Popular Topics
+                        </h6>
+                        <div class="list-group list-group-flush">
+                            <a href="#order1" class="list-group-item list-group-item-action px-0 py-2 border-0">
+                                <small>How to place an order</small>
+                            </a>
+                            <a href="#payment1" class="list-group-item list-group-item-action px-0 py-2 border-0">
+                                <small>Payment methods</small>
+                            </a>
+                            <a href="#order3" class="list-group-item list-group-item-action px-0 py-2 border-0">
+                                <small>Track my order</small>
+                            </a>
+                            <a href="#account1" class="list-group-item list-group-item-action px-0 py-2 border-0">
+                                <small>Reset password</small>
+                            </a>
+                            <a href="#offer1" class="list-group-item list-group-item-action px-0 py-2 border-0">
+                                <small>Apply coupon codes</small>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Contact Support -->
+                <div class="card shadow-lg border-0" style="border-radius: 20px;">
+                    <div class="card-body p-4 text-center">
+                        <i class="fas fa-headset fa-3x text-success mb-3"></i>
+                        <h6 class="fw-bold mb-2">Still need help?</h6>
+                        <p class="text-muted mb-3">Our support team is here to assist you</p>
+                        <div class="d-grid gap-2">
+                            <a href="{% url 'contact_us' %}" class="btn btn-success" style="border-radius: 10px;">
+                                <i class="fas fa-envelope me-2"></i>Contact Us
+                            </a>
+                            <div class="small text-muted mt-2">
+                                <i class="fas fa-clock me-1"></i>Mon-Sat: 9 AM - 9 PM
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Search functionality
+    const searchInput = document.getElementById('help-search');
+    const searchBtn = searchInput.nextElementSibling;
+
+    searchBtn.addEventListener('click', function() {
+        const query = searchInput.value.toLowerCase().trim();
+        if (query) {
+            // Simple search through FAQ content
+            const faqItems = document.querySelectorAll('.accordion-item');
+            let found = false;
+
+            faqItems.forEach(item => {
+                const content = item.textContent.toLowerCase();
+                if (content.includes(query)) {
+                    item.style.display = 'block';
+                    found = true;
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+
+            if (!found) {
+                alert('No matching FAQs found. Please try different keywords or contact our support team.');
+            }
+        } else {
+            // Show all items
+            document.querySelectorAll('.accordion-item').forEach(item => {
+                item.style.display = 'block';
+            });
+        }
+    });
+
+    // Enter key support for search
+    searchInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            searchBtn.click();
+        }
+    });
+});
+</script>
+{% endblock %}

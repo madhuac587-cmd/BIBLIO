@@ -1,0 +1,85 @@
+{% extends 'books/base.html' %}
+{% load static %}
+
+{% block title %}Genres - BiblioTrack{% endblock %}
+
+{% block content %}
+<div class="container mt-5">
+    <h1 class="mb-4 text-center">
+        <i class="fas fa-tags me-2"></i>Book Genres
+    </h1>
+    <p class="text-center text-muted mb-5">Explore books by genre and discover your next favorite read.</p>
+
+    <!-- Featured Genres -->
+    {% if featured_genres %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <h3 class="mb-3">Featured Genres</h3>
+        </div>
+        {% for genre in featured_genres %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <svg width="64" height="64" fill="currentColor" viewBox="0 0 16 16">
+                            {{ genre_icons|get_item:genre.genre|default:'<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>' }}
+                        </svg>
+                    </div>
+                    <h5 class="card-title">{{ genre.genre }}</h5>
+                    <p class="card-text text-muted">{{ genre.count }} books</p>
+                    <a href="{% url 'book_list' %}?genre={{ genre.genre }}" class="btn btn-pink">Explore {{ genre.genre }}</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Recently Viewed Genres -->
+    {% if recently_viewed %}
+    <div class="row mb-5">
+        <div class="col-12">
+            <h3 class="mb-3">Recently Viewed Genres</h3>
+        </div>
+        {% for genre in recently_viewed %}
+        <div class="col-lg-4 col-md-6 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <svg width="48" height="48" fill="currentColor" viewBox="0 0 16 16">
+                            {{ genre_icons|get_item:genre|default:'<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>' }}
+                        </svg>
+                    </div>
+                    <h5 class="card-title">{{ genre }}</h5>
+                    <a href="{% url 'book_list' %}?genre={{ genre }}" class="btn btn-outline-primary">View Books</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- All Genres -->
+    <div class="row">
+        <div class="col-12">
+            <h3 class="mb-3">All Genres</h3>
+        </div>
+        {% for genre in genres %}
+        <div class="col-lg-3 col-md-4 col-sm-6 mb-4">
+            <div class="card h-100 shadow-sm">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <svg width="48" height="48" fill="currentColor" viewBox="0 0 16 16">
+                            {{ genre_icons|get_item:genre.genre|default:'<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>' }}
+                        </svg>
+                    </div>
+                    <h6 class="card-title">{{ genre.genre }}</h6>
+                    <p class="card-text text-muted small">{{ genre.count }} books</p>
+                    <a href="{% url 'book_list' %}?genre={{ genre.genre }}" class="btn btn-sm btn-pink">Browse</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

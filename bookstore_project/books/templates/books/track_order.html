@@ -1,0 +1,266 @@
+{% extends 'books/base.html' %}
+
+{% block title %}Track Your Order - BiblioTrack{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-5" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%); min-height: 100vh;">
+    <div class="container">
+        <!-- Header -->
+        <div class="text-center mb-5">
+            <h1 class="display-4 fw-bold text-primary mb-3">
+                <i class="fas fa-search me-3"></i>Track Your Order
+            </h1>
+            <p class="lead text-muted">Real-time updates on your book delivery</p>
+        </div>
+
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <!-- Tracking Form -->
+                <div class="card shadow-lg mb-5 border-0" style="border-radius: 20px;">
+                    <div class="card-header bg-primary text-white text-center" style="border-radius: 20px 20px 0 0 !important;">
+                        <h4 class="mb-0">
+                            <i class="fas fa-search me-2"></i>Enter Order Details
+                        </h4>
+                    </div>
+                    <div class="card-body p-4">
+                        <form id="track-form">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label for="order-id" class="form-label fw-bold">Order ID</label>
+                                    <input type="text" class="form-control form-control-lg" id="order-id" placeholder="e.g., BT123456789" style="border-radius: 10px;" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label for="email-mobile" class="form-label fw-bold">Email or Mobile</label>
+                                    <input type="text" class="form-control form-control-lg" id="email-mobile" placeholder="Enter email or mobile number" style="border-radius: 10px;" required>
+                                </div>
+                            </div>
+                            <div class="text-center mt-4">
+                                <button type="submit" class="btn btn-primary btn-lg px-5" style="border-radius: 15px;">
+                                    <i class="fas fa-search me-2"></i>Track Order
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Tracking Result -->
+                <div id="tracking-result" class="d-none">
+                    <!-- Progress Bar -->
+                    <div class="card shadow-lg mb-4 border-0" style="border-radius: 20px;">
+                        <div class="card-header bg-success text-white text-center" style="border-radius: 20px 20px 0 0 !important;">
+                            <h4 class="mb-0">
+                                <i class="fas fa-route me-2"></i>Order Progress
+                            </h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="progress-container">
+                                <div class="progress mb-4" style="height: 8px; border-radius: 10px;">
+                                    <div class="progress-bar bg-success" role="progressbar" style="width: 75%" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100"></div>
+                                </div>
+                                <div class="row text-center">
+                                    <div class="col-2">
+                                        <div class="step active">
+                                            <div class="step-circle bg-success text-white mb-2">
+                                                <i class="fas fa-check"></i>
+                                            </div>
+                                            <small class="text-success fw-bold">Ordered</small>
+                                            <br><small class="text-muted">Dec 15, 2024</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-2">
+                                        <div class="step active">
+                                            <div class="step-circle bg-success text-white mb-2">
+                                                <i class="fas fa-check"></i>
+                                            </div>
+                                            <small class="text-success fw-bold">Packed</small>
+                                            <br><small class="text-muted">Dec 16, 2024</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-2">
+                                        <div class="step active">
+                                            <div class="step-circle bg-success text-white mb-2">
+                                                <i class="fas fa-check"></i>
+                                            </div>
+                                            <small class="text-success fw-bold">Shipped</small>
+                                            <br><small class="text-muted">Dec 17, 2024</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-2">
+                                        <div class="step active">
+                                            <div class="step-circle bg-warning text-white mb-2">
+                                                <i class="fas fa-shipping-fast"></i>
+                                            </div>
+                                            <small class="text-warning fw-bold">Out for Delivery</small>
+                                            <br><small class="text-muted">Dec 18, 2024</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-2">
+                                        <div class="step">
+                                            <div class="step-circle bg-light text-muted mb-2">
+                                                <i class="fas fa-box"></i>
+                                            </div>
+                                            <small class="text-muted">Delivered</small>
+                                            <br><small class="text-muted">Expected: Dec 19</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-2">
+                                        <div class="step">
+                                            <div class="step-circle bg-light text-muted mb-2">
+                                                <i class="fas fa-star"></i>
+                                            </div>
+                                            <small class="text-muted">Rate Seller</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Order Details -->
+                    <div class="card shadow-lg border-0" style="border-radius: 20px;">
+                        <div class="card-header bg-info text-white" style="border-radius: 20px 20px 0 0 !important;">
+                            <h4 class="mb-0">
+                                <i class="fas fa-receipt me-2"></i>Order Details
+                            </h4>
+                        </div>
+                        <div class="card-body p-4">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <div class="d-flex align-items-center mb-3">
+                                        <img src="https://via.placeholder.com/80x120?text=Book+Cover" alt="Book Cover" class="rounded me-3" style="width: 60px; height: 80px; object-fit: cover;">
+                                        <div>
+                                            <h6 class="mb-1 fw-bold">The Midnight Library</h6>
+                                            <p class="text-muted mb-1">by Matt Haig</p>
+                                            <p class="mb-0"><strong>₹299</strong> <span class="text-muted">(1 item)</span></p>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-sm-6">
+                                            <p class="mb-1"><strong>Order ID:</strong> BT123456789</p>
+                                            <p class="mb-1"><strong>Order Date:</strong> Dec 15, 2024</p>
+                                        </div>
+                                        <div class="col-sm-6">
+                                            <p class="mb-1"><strong>Payment:</strong> <span class="badge bg-success">Paid</span></p>
+                                            <p class="mb-1"><strong>Status:</strong> <span class="badge bg-warning">Out for Delivery</span></p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4 text-center">
+                                    <div class="bg-light p-3 rounded-3">
+                                        <i class="fas fa-truck fa-2x text-primary mb-2"></i>
+                                        <h6 class="fw-bold">Delivery Partner</h6>
+                                        <p class="mb-0">Delhivery</p>
+                                        <small class="text-muted">Tracking ID: DLV123456789</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- No Order Found -->
+                <div id="no-order" class="d-none">
+                    <div class="card shadow-lg border-0" style="border-radius: 20px;">
+                        <div class="card-body p-5 text-center">
+                            <i class="fas fa-search fa-4x text-muted mb-3"></i>
+                            <h4 class="text-muted mb-3">Order Not Found</h4>
+                            <p class="text-muted mb-4">We couldn't find an order with the provided details. Please check your Order ID and try again.</p>
+                            <div class="row justify-content-center">
+                                <div class="col-md-6">
+                                    <div class="alert alert-info" style="border-radius: 10px;">
+                                        <strong>Tips:</strong>
+                                        <ul class="mb-0 mt-2 text-start">
+                                            <li>Check if the Order ID is correct</li>
+                                            <li>Use the email/mobile used during order</li>
+                                            <li>Orders older than 6 months may not be available</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const trackForm = document.getElementById('track-form');
+    const trackingResult = document.getElementById('tracking-result');
+    const noOrder = document.getElementById('no-order');
+
+    trackForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+
+        const orderId = document.getElementById('order-id').value.trim();
+        const emailMobile = document.getElementById('email-mobile').value.trim();
+
+        // Basic validation
+        if (!orderId || !emailMobile) {
+            alert('Please fill in all fields');
+            return;
+        }
+
+        // Simulate API call
+        // In real implementation, make AJAX call to track order
+        setTimeout(() => {
+            // Simulate successful tracking
+            trackingResult.classList.remove('d-none');
+            noOrder.classList.add('d-none');
+
+            // Scroll to result
+            trackingResult.scrollIntoView({ behavior: 'smooth' });
+        }, 1000);
+    });
+});
+</script>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.step-circle {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    font-size: 1.2rem;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+.step.active .step-circle {
+    animation: pulse 2s infinite;
+}
+
+@keyframes pulse {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.1); }
+    100% { transform: scale(1); }
+}
+
+.progress-container {
+    position: relative;
+}
+
+.progress-container::before {
+    content: '';
+    position: absolute;
+    top: 19px;
+    left: 10%;
+    right: 10%;
+    height: 2px;
+    background: #e9ecef;
+    z-index: 1;
+}
+
+.progress .progress-bar {
+    z-index: 2;
+}
+</style>
+{% endblock %}
